@@ -30,6 +30,8 @@ Records for this repository. The numbering sequence is repository-wide.
 | [0012](decisions/0012-PLAN-repair-duckduckgo-news-video-and-fetch.md) | PLAN | Implement the DuckDuckGo news, video, and fetch repair |
 | [0013](decisions/0013-MADR-harden-tool-schemas-and-repair-engine-defects.md) | MADR | Harden the search tool schemas and repair the challenge, cookie, and fetch defects |
 | [0013](decisions/0013-PLAN-harden-tool-schemas-and-repair-engine-defects.md) | PLAN | Implement the tool-schema hardening and engine-defect repair |
+| [0014](decisions/0014-MADR-update-stale-dependency-pins.md) | MADR | Update the stale dependency pins to current compatible stable releases |
+| [0014](decisions/0014-PLAN-update-stale-dependency-pins.md) | PLAN | Implement the stale dependency pin update |
 
 ## I want to…
 
@@ -53,3 +55,4 @@ Records for this repository. The numbering sequence is repository-wide.
 | know why `update` and releases use go-selfupdate-lib v1.26.3 | [0008-MADR](decisions/0008-MADR-adopt-go-selfupdate-lib-v1.26.3.md) |
 | know why the root README is short and the procedures live in guides | [0009-MADR](decisions/0009-MADR-reorganize-the-documentation-tree.md) |
 | know why the tool schemas and cookie jar are being hardened | [0013-MADR](decisions/0013-MADR-harden-tool-schemas-and-repair-engine-defects.md) |
+| know which pins moved after v1.4.0 and why got and fetchup stay behind | [0014-MADR](decisions/0014-MADR-update-stale-dependency-pins.md) |
