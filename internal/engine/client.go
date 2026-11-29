@@ -32,6 +32,24 @@ type SearchEngine struct {
 	Client *http.Client
 	store  *store.Store
 	vqdSF  singleflight.Group
+	// playwrightFetch is the browser-fallback seam. Nil means the real
+	// fetchWithPlaywright; tests replace it to avoid launching a browser.
+	playwrightFetch func(ctx context.Context, targetURL string) ([]byte, error)
+}
+
+// recordCAPTCHA records the challenge against the provider's health and
+// blacklists the UA that was served it. The health key is the provider
+// name; the UA rotation key is the request hostname.
+func (e *SearchEngine) recordCAPTCHA(provider, host string) {
+	e.store.RecordCAPTCHA(provider, e.store.GetUA(host))
+}
+
+// browserFetch runs the Playwright fallback through the seam.
+func (e *SearchEngine) browserFetch(ctx context.Context, targetURL string) ([]byte, error) {
+	if e.playwrightFetch != nil {
+		return e.playwrightFetch(ctx, targetURL)
+	}
+	return e.fetchWithPlaywright(ctx, targetURL)
 }
 
 // NewSearchEngine initializes an optimized HTTP client for search engine
@@ -126,20 +144,19 @@ func (e *SearchEngine) getVQD(ctx context.Context, query string) (string, error)
 			if doErr == nil {
 				if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusServiceUnavailable || resp.StatusCode == http.StatusForbidden {
 					slog.Warn("VQD request rate limited or forbidden; retrying", "attempt", i+1, "status", resp.StatusCode)
+					wait := retryDelay(reqCtx, resp.Header, backoff)
+					closeResponseBody(resp.Body)
+					reqCancel()
 					select {
 					case <-ctx.Done():
-						closeResponseBody(resp.Body)
-						reqCancel()
 						return "", ctx.Err()
-					case <-time.After(backoff):
+					case <-time.After(wait):
 						backoff *= 2
-						if i < 2 {
-							closeResponseBody(resp.Body)
-						}
-						reqCancel()
 						continue
 					}
 				}
+				// A 202 homepage body can still carry a usable vqd token
+				// (live probe 2026-11-29); fall through to extraction.
 				defer reqCancel()
 				break
 			}
@@ -159,10 +176,6 @@ func (e *SearchEngine) getVQD(ctx context.Context, query string) (string, error)
 		}
 		defer closeResponseBody(resp.Body)
 
-		if resp.StatusCode != http.StatusOK {
-			return "", fmt.Errorf("vqd fetch failed with status code: %d", resp.StatusCode)
-		}
-
 		body, err := io.ReadAll(io.LimitReader(resp.Body, config.MaxBodyBytes))
 		if err != nil {
 			return "", fmt.Errorf("failed to read VQD response body: %w", err)
@@ -176,6 +189,10 @@ func (e *SearchEngine) getVQD(ctx context.Context, query string) (string, error)
 				e.store.SetVQD(query, vqd, store.VQDDefaultTTL)
 				return vqd, nil
 			}
+		}
+
+		if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusAccepted {
+			return "", fmt.Errorf("vqd fetch failed with status code: %d", resp.StatusCode)
 		}
 
 		return "", fmt.Errorf("could not extract vqd")

@@ -60,6 +60,51 @@ func closePage(page playwright.Page) {
 	}
 }
 
+// playwrightCookie carries the fields of a playwright cookie that the
+// jar sync needs. It exists so the mapping is testable without a browser.
+type playwrightCookie struct {
+	Name     string
+	Value    string
+	Domain   string
+	Path     string
+	Secure   bool
+	HttpOnly bool
+	SameSite string  // "Strict", "Lax", "None", or ""
+	Expires  float64 // unix seconds; -1 means a session cookie
+}
+
+// mapPlaywrightCookie converts a browser cookie to an http.Cookie,
+// keeping SameSite faithfully (a None clearance cookie forced to Lax
+// fails the browser's own rules) and converting the expiry seconds.
+func mapPlaywrightCookie(c playwrightCookie) *http.Cookie {
+	var sameSite http.SameSite
+	switch c.SameSite {
+	case "None":
+		sameSite = http.SameSiteNoneMode
+	case "Strict":
+		sameSite = http.SameSiteStrictMode
+	case "Lax":
+		sameSite = http.SameSiteLaxMode
+	default:
+		sameSite = http.SameSiteDefaultMode
+	}
+	var expires time.Time
+	if c.Expires > 0 {
+		expires = time.Unix(int64(c.Expires), 0)
+	}
+	//nolint:gosec // G124: syncing browser-acquired cookies with original security attributes
+	return &http.Cookie{
+		Name:     c.Name,
+		Value:    c.Value,
+		Domain:   c.Domain,
+		Path:     c.Path,
+		Secure:   c.Secure,
+		HttpOnly: c.HttpOnly,
+		SameSite: sameSite,
+		Expires:  expires,
+	}
+}
+
 // fetchWithPlaywright serves as the Workaround 2 fallback for handling JS-based CAPTCHAs.
 // It executes a full headless browser session, injects the go-rod stealth JS payload to
 // bypass Turnstile/Datadome protections, and explicitly syncs any acquired clearance cookies
@@ -165,16 +210,20 @@ func (e *SearchEngine) fetchWithPlaywright(ctx context.Context, targetURL string
 		if parseErr == nil && parsedURL != nil {
 			httpCookies := make([]*http.Cookie, 0, len(pwCookies))
 			for _, c := range pwCookies {
-				//nolint:gosec // G124: syncing browser-acquired cookies with original security attributes
-				httpCookies = append(httpCookies, &http.Cookie{
+				sameSite := ""
+				if c.SameSite != nil {
+					sameSite = string(*c.SameSite)
+				}
+				httpCookies = append(httpCookies, mapPlaywrightCookie(playwrightCookie{
 					Name:     c.Name,
 					Value:    c.Value,
 					Domain:   c.Domain,
 					Path:     c.Path,
 					Secure:   c.Secure,
 					HttpOnly: c.HttpOnly,
-					SameSite: http.SameSiteLaxMode,
-				})
+					SameSite: sameSite,
+					Expires:  c.Expires,
+				}))
 			}
 			e.Client.Jar.SetCookies(parsedURL, httpCookies)
 		}

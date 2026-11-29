@@ -49,7 +49,7 @@ func (e *SearchEngine) ddgVideoSearch(ctx context.Context, query string, maxResu
 	defer closeResponseBody(resp.Body)
 
 	if isJSONEndpointServingHTML(resp) {
-		e.store.RecordCAPTCHA("DuckDuckGo Videos")
+		e.recordCAPTCHA("DuckDuckGo Videos", "duckduckgo.com")
 		return nil, ErrCAPTCHADetected
 	}
 

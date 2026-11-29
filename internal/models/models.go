@@ -42,8 +42,12 @@ type SearchResponse struct {
 
 // ToMarkdown renders the search response as Markdown.
 func (r SearchResponse) ToMarkdown() string {
+	query := ""
+	if r.Data.Metadata != nil {
+		query = r.Data.Metadata.Query
+	}
 	var res strings.Builder
-	fmt.Fprintf(&res, "# %s Search Results for '%s'\n\n", r.Data.Type, r.Data.Metadata.Query)
+	fmt.Fprintf(&res, "# %s Search Results for '%s'\n\n", r.Data.Type, query)
 	for i, item := range r.Data.Results {
 		fmt.Fprintf(&res, "### %d. [%s](%s)\n", i+1, item.Title, item.URL)
 		if item.Description != "" {
@@ -71,8 +75,13 @@ type SearchResponse20 struct {
 
 // ToMarkdown renders the media response as Markdown.
 func (r SearchResponse20) ToMarkdown() string {
+	searchType, query := "", ""
+	if r.Data.Metadata != nil {
+		searchType = r.Data.Metadata.SearchType
+		query = r.Data.Metadata.Query
+	}
 	var res strings.Builder
-	fmt.Fprintf(&res, "# %s Media Results for '%s'\n\n", r.Data.Metadata.SearchType, r.Data.Metadata.Query)
+	fmt.Fprintf(&res, "# %s Media Results for '%s'\n\n", searchType, query)
 	for i, item := range r.Data.Results {
 		fmt.Fprintf(&res, "### %d. %s\n", i+1, item.Title)
 		if item.MediaURL != "" {

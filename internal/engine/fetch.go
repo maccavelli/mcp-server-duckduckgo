@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/maccavelli/mcp-server-duckduckgo/internal/config"
+	"github.com/maccavelli/mcp-server-duckduckgo/internal/util"
 
 	"github.com/PuerkitoBio/goquery"
 	"golang.org/x/net/html"
@@ -63,6 +64,9 @@ var contentSelectors = []string{
 // FetchContent retrieves a URL using the hardened HTTP client and extracts
 // clean, readable text content by stripping navigation, ads, and scripts.
 func (e *SearchEngine) FetchContent(parentCtx context.Context, rawURL string) (*FetchedContent, error) {
+	if err := util.ValidateFetchURL(rawURL); err != nil {
+		return nil, err
+	}
 	ctx, cancel := context.WithTimeout(parentCtx, 15*time.Second)
 	defer cancel()
 
@@ -82,15 +86,13 @@ func (e *SearchEngine) FetchContent(parentCtx context.Context, rawURL string) (*
 		if fetchErr == nil {
 			if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusServiceUnavailable {
 				slog.Warn("fetch failed with rate limit or service unavailable, backing off", "url", rawURL, "status", resp.StatusCode, "attempt", attempt+1)
+				wait := retryDelay(ctx, resp.Header, backoff)
+				closeResponseBody(resp.Body)
 				select {
 				case <-ctx.Done():
-					closeResponseBody(resp.Body)
 					return nil, ctx.Err()
-				case <-time.After(backoff):
+				case <-time.After(wait):
 					backoff *= 2
-					if attempt < 2 {
-						closeResponseBody(resp.Body)
-					}
 					continue
 				}
 			}
@@ -121,19 +123,24 @@ func (e *SearchEngine) FetchContent(parentCtx context.Context, rawURL string) (*
 
 	if resp.StatusCode == http.StatusForbidden || challenge != "" {
 		slog.Warn("fetch detected CAPTCHA/403, falling back to playwright", "url", rawURL)
-		pwBytes, pwErr := e.fetchWithPlaywright(ctx, rawURL)
+		pwBytes, pwErr := e.browserFetch(ctx, rawURL)
 		if pwErr == nil {
 			resp.StatusCode = http.StatusOK
 			resp.Body = io.NopCloser(bytes.NewReader(pwBytes))
 			resp.Header.Set("Content-Type", "text/html")
+			resp.Header.Del("Content-Length")
 		} else {
 			slog.Error("playwright fallback failed", "url", rawURL, "error", pwErr)
 		}
 	}
 
 	ct := resp.Header.Get("Content-Type")
+	finalURL := rawURL
+	if resp.Request != nil && resp.Request.URL != nil {
+		finalURL = resp.Request.URL.String()
+	}
 	result := &FetchedContent{
-		URL:         rawURL,
+		URL:         finalURL,
 		StatusCode:  resp.StatusCode,
 		ContentType: ct,
 	}

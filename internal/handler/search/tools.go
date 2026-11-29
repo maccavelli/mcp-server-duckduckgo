@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"strings"
 	"sync"
 
 	"github.com/maccavelli/mcplib"
@@ -19,7 +20,7 @@ import (
 
 const searchTypeWeb = "web"
 
-const newsToolDesc = "[DIRECTIVE: Live Events and Journalism] Preferred choice for breaking developments, real-time updates, and current timeline information. Pass a short keyword query. The phrases today, right now, this week, and this month set freshness and are removed from the query sent to the news endpoint. Keywords: news, press, breaking, events, articles, temporal, journalism, headlines"
+const newsToolDesc = "[DIRECTIVE: Live Events and Journalism] News search across DuckDuckGo News and Google News concurrently. Pass a short keyword query; max_results is 1-50 (default 5). The phrases today, right now, this week, and this month set freshness and are removed from the query sent to the news endpoint. Keywords: news, press, breaking, events, articles, temporal, journalism, headlines"
 
 // Engine defines the interface for engine searches.
 type Engine interface {
@@ -47,7 +48,7 @@ type Input struct {
 	util.UniversalBaseInput
 	Query        string `json:"query" jsonschema:"The primary search query string to execute"`
 	MaxResults   int    `json:"max_results,omitempty" jsonschema:"The maximum number of search results to return. Default is 5."`
-	Format       string `json:"format,omitempty" jsonschema:"Output format: 'hybrid', 'json', or 'markdown'.,enum=hybrid,enum=json,enum=markdown"`
+	Format       string `json:"format,omitempty" jsonschema:"Output format: 'hybrid', 'json', or 'markdown'."`
 	FetchContent bool   `json:"fetch_content,omitempty" jsonschema:"When true, fetches the full page content for each result URL using the hardened HTTP client. Default is false."`
 }
 
@@ -55,13 +56,22 @@ type Input struct {
 func (t *Tool) Register(s *mcp.Server) {
 	mcplib.HardenedAddTool(s, &mcp.Tool{
 		Name:        t.Name(),
+		Title:       "Search " + t.Type,
 		Description: t.Desc,
+		InputSchema: util.MustSchema(util.SearchInputSchema[Input]()),
+		Annotations: util.OpenWorldAnnotations(),
 	}, t.Handle)
 }
 
 // Handle runs the search and returns the tool result.
 func (t *Tool) Handle(ctx context.Context, request *mcp.CallToolRequest, input Input) (*mcp.CallToolResult, any, error) {
 	slog.Info("[BACKPLANE] [SearchTool] executing search action", "type", t.Type, "query", input.Query, "format", input.Format)
+	input.Query = strings.TrimSpace(input.Query)
+	if input.Query == "" {
+		res := &mcp.CallToolResult{}
+		res.SetError(fmt.Errorf("query must not be empty"))
+		return res, nil, nil
+	}
 	if input.MaxResults <= 0 {
 		input.MaxResults = 5
 	}
@@ -105,9 +115,9 @@ func (t *Tool) Handle(ctx context.Context, request *mcp.CallToolRequest, input I
 		}, nil, nil
 	case "hybrid":
 		response.ResultsMD = response.ToMarkdown()
-		return &mcp.CallToolResult{}, response, nil
+		return util.JSONTextResult(response)
 	default: // json
-		return &mcp.CallToolResult{}, response, nil
+		return util.JSONTextResult(response)
 	}
 }
 
@@ -117,7 +127,7 @@ func Register(searchEngine Engine) {
 		Engine:     searchEngine,
 		Type:       searchTypeWeb,
 		SearchFunc: searchEngine.WebSearch,
-		Desc:       "[DIRECTIVE: General Internet Discovery] Comprehensive retrieval utilizing the DuckDuckGo index to extract current, real-time web results and engine queries. Keywords: web, internet, websites, online, general-search, urls, text, browse",
+		Desc:       "[DIRECTIVE: General Internet Discovery] Web search across DuckDuckGo and Google concurrently, with Bing as the fallback when both fail. Returns titles, URLs, and snippets; max_results is 1-50 (default 5). Keywords: web, internet, websites, online, general-search, urls, text, browse",
 	})
 	registry.Global.Register(&Tool{
 		Engine:     searchEngine,
@@ -129,7 +139,7 @@ func Register(searchEngine Engine) {
 		Engine:     searchEngine,
 		Type:       "books",
 		SearchFunc: searchEngine.BookSearch,
-		Desc:       "[DIRECTIVE: Book Catalog Lookup] Open Library work search for title, author, and publication year. Keywords: books, works, authors, reading, open-library",
+		Desc:       "[DIRECTIVE: Book Catalog Lookup] Open Library work search for title, author, and publication year. max_results is 1-50 (default 5); the catalog caps a page at 50. fetch_content reads the Open Library work pages. Keywords: books, works, authors, reading, open-library",
 	})
 	registry.Global.Register(&FetchURLTool{Engine: searchEngine})
 }
@@ -183,13 +193,22 @@ func (t *FetchURLTool) Name() string { return "fetch_url" }
 func (t *FetchURLTool) Register(s *mcp.Server) {
 	mcplib.HardenedAddTool(s, &mcp.Tool{
 		Name:        t.Name(),
-		Description: "[DIRECTIVE: Deep Content Retrieval] Fetches and extracts clean, readable text content from any URL using the hardened HTTP client with cookie persistence, UA rotation, and CAPTCHA detection. Use after search to read full page content. Keywords: fetch, read, extract, scrape, content, page, article, url",
+		Title:       "Fetch URL",
+		Description: "[DIRECTIVE: Deep Content Retrieval] Fetches and extracts clean, readable text from an http or https URL using the hardened HTTP client with cookie persistence, UA rotation, and CAPTCHA detection. Use after search to read full page content. Other URL schemes are rejected. Keywords: fetch, read, extract, scrape, content, page, article, url",
+		InputSchema: util.MustSchema(util.FetchURLSchema[FetchURLInput]()),
+		Annotations: util.OpenWorldAnnotations(),
 	}, t.Handle)
 }
 
 // Handle fetches the URL and returns the tool result.
 func (t *FetchURLTool) Handle(ctx context.Context, request *mcp.CallToolRequest, input FetchURLInput) (*mcp.CallToolResult, any, error) {
 	slog.Info("[BACKPLANE] [FetchURL] fetching content", "url", input.URL)
+
+	if err := util.ValidateFetchURL(input.URL); err != nil {
+		res := &mcp.CallToolResult{}
+		res.SetError(err)
+		return res, nil, nil
+	}
 
 	fetched, err := t.Engine.FetchContent(ctx, input.URL)
 	if err != nil {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/maccavelli/mcplib"
 
@@ -41,17 +42,26 @@ type MediaInput struct {
 	util.UniversalBaseInput
 	Query      string `json:"query" jsonschema:"The search keywords"`
 	MaxResults int    `json:"max_results,omitempty" jsonschema:"Maximum results to return (default 5). Low counts are faster and more token-efficient."`
-	Format     string `json:"format,omitempty" jsonschema:"Output format: 'hybrid' (JSON metadata + markdown content), 'json' (pure structured data), or 'markdown' (all markdown formatting).,enum=hybrid,enum=json,enum=markdown"`
+	Format     string `json:"format,omitempty" jsonschema:"Output format: 'hybrid' (JSON metadata + markdown content), 'json' (pure structured data), or 'markdown' (all markdown formatting)."`
 }
 
 func (t *MediaTool) Register(s *mcp.Server) {
 	mcplib.HardenedAddTool(s, &mcp.Tool{
 		Name:        t.Name(),
+		Title:       "Search " + t.Type,
 		Description: t.Desc,
+		InputSchema: util.MustSchema(util.SearchInputSchema[MediaInput]()),
+		Annotations: util.OpenWorldAnnotations(),
 	}, t.Handle)
 }
 
 func (t *MediaTool) Handle(ctx context.Context, request *mcp.CallToolRequest, input MediaInput) (*mcp.CallToolResult, any, error) {
+	input.Query = strings.TrimSpace(input.Query)
+	if input.Query == "" {
+		res := &mcp.CallToolResult{}
+		res.SetError(fmt.Errorf("query must not be empty"))
+		return res, nil, nil
+	}
 	if input.MaxResults <= 0 {
 		input.MaxResults = 5
 	}
@@ -105,9 +115,9 @@ func (t *MediaTool) Handle(ctx context.Context, request *mcp.CallToolRequest, in
 		}, nil, nil
 	case "hybrid":
 		response.ResultsMD = response.ToMarkdown()
-		return &mcp.CallToolResult{}, response, nil
+		return util.JSONTextResult(response)
 	default: // json
-		return &mcp.CallToolResult{}, response, nil
+		return util.JSONTextResult(response)
 	}
 }
 
@@ -117,12 +127,12 @@ func Register(engine SearchEngine) {
 		Engine:     engine,
 		Type:       mediaTypeImages,
 		SearchFunc: engine.ImageSearch,
-		Desc:       "[DIRECTIVE: Visual Asset Retrieval] High-priority visual discovery to locate UI/UX inspiration, technical diagrams, photographs, and logos. Keywords: images, pictures, graphics, photos, diagrams, visual, assets, layouts",
+		Desc:       "[DIRECTIVE: Visual Asset Retrieval] Image search across DuckDuckGo, Google Images, and Bing Images concurrently, deduplicated by image URL. Returns titles, page URLs, image URLs, and thumbnails; max_results is 1-50 (default 5). Keywords: images, pictures, graphics, photos, diagrams, visual, assets, layouts",
 	})
 	registry.Global.Register(&MediaTool{
 		Engine:     engine,
 		Type:       mediaTypeVideos,
 		SearchFunc: engine.VideoSearch,
-		Desc:       "[DIRECTIVE: Multimedia and Demonstration Retrieval] Targeted search for tutorials, walkthroughs, multimedia reports, and movies. Keywords: videos, multimedia, tutorials, walkthroughs, movies, clips, streaming, media",
+		Desc:       "[DIRECTIVE: Multimedia and Demonstration Retrieval] Video search across DuckDuckGo and Google concurrently. Returns titles, watch URLs, durations, and publishers; max_results is 1-50 (default 5). Keywords: videos, multimedia, tutorials, walkthroughs, movies, clips, streaming, media",
 	})
 }

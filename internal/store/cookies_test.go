@@ -131,7 +131,9 @@ func TestBuntDBJar_SetCookies_DeleteExpired(t *testing.T) {
 
 func TestGetCookieDomains(t *testing.T) {
 	domains := getCookieDomains("sub.example.com")
-	expected := []string{"sub.example.com", ".sub.example.com", "example.com", ".example.com"}
+	// The "@"-marked exact host serves host-only cookies; the bare and
+	// dotted forms serve domain cookies (dotted kept for legacy entries).
+	expected := []string{"@sub.example.com", "sub.example.com", ".sub.example.com", "example.com", ".example.com"}
 
 	if len(domains) != len(expected) {
 		t.Fatalf("expected %d domains, got %d", len(expected), len(domains))

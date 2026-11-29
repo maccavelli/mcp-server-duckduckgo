@@ -46,13 +46,19 @@ func (s *Store) RecordFailure(provider string) {
 }
 
 // RecordCAPTCHA increments the CAPTCHA counter and also records the
-// event as a failure for the given provider.
-func (s *Store) RecordCAPTCHA(provider string) {
+// event as a failure for the given provider. The UA that was served the
+// challenge is blacklisted so the next request rotates away from that
+// fingerprint. The caller passes the UA it used; an empty string skips
+// the blacklist (no UA is known for the challenge).
+func (s *Store) RecordCAPTCHA(provider, ua string) {
 	s.updateHealth(provider, func(h *ProviderHealth) {
 		h.LastFailure = time.Now()
 		h.ConsecFails++
 		h.CaptchaCount++
 	})
+	if ua != "" {
+		s.BlacklistUA(ua)
+	}
 }
 
 // GetHealth retrieves the current health record for a provider.

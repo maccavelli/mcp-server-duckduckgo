@@ -38,7 +38,7 @@ func (e *SearchEngine) GoogleSearch(ctx context.Context, query string, tbm strin
 		return nil, err
 	}
 	if challenge := detectGoogleChallenge(bodyBytes); challenge != "" {
-		e.store.RecordCAPTCHA("Google")
+		e.recordCAPTCHA("Google", "www.google.com")
 		return nil, ErrCAPTCHADetected
 	}
 

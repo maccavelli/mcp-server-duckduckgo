@@ -7,6 +7,7 @@ toolchain go1.27.4
 require (
 	github.com/PuerkitoBio/goquery v1.14.0
 	github.com/go-rod/stealth v0.4.9
+	github.com/google/jsonschema-go v0.4.3
 	github.com/maccavelli/go-selfupdate-lib v1.26.3
 	github.com/maccavelli/mcp-buntdb v1.0.1
 	github.com/maccavelli/mcplib v1.6.0
@@ -27,7 +28,6 @@ require (
 	github.com/go-rod/rod v0.116.2 // indirect
 	github.com/go-stack/stack v1.8.1 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
-	github.com/google/jsonschema-go v0.4.3 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
 	github.com/rogpeppe/go-internal v1.14.1 // indirect

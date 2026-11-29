@@ -84,7 +84,7 @@ func (e *SearchEngine) ddgNewsSearch(ctx context.Context, query string, maxResul
 	defer closeResponseBody(resp.Body)
 
 	if isJSONEndpointServingHTML(resp) {
-		e.store.RecordCAPTCHA("DuckDuckGo News")
+		e.recordCAPTCHA("DuckDuckGo News", "duckduckgo.com")
 		return nil, ErrCAPTCHADetected
 	}
 

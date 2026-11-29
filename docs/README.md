@@ -28,6 +28,8 @@ Records for this repository. The numbering sequence is repository-wide.
 | [0011](decisions/0011-PLAN-close-the-buntdb-lock-before-tempdir-cleanup.md) | PLAN | Close the BuntDB lock file before TempDir cleanup |
 | [0012](decisions/0012-MADR-repair-duckduckgo-news-video-and-fetch.md) | MADR | Repair DuckDuckGo news queries, video URLs, and empty page fetches |
 | [0012](decisions/0012-PLAN-repair-duckduckgo-news-video-and-fetch.md) | PLAN | Implement the DuckDuckGo news, video, and fetch repair |
+| [0013](decisions/0013-MADR-harden-tool-schemas-and-repair-engine-defects.md) | MADR | Harden the search tool schemas and repair the challenge, cookie, and fetch defects |
+| [0013](decisions/0013-PLAN-harden-tool-schemas-and-repair-engine-defects.md) | PLAN | Implement the tool-schema hardening and engine-defect repair |
 
 ## I want to…
 
@@ -50,3 +52,4 @@ Records for this repository. The numbering sequence is repository-wide.
 | know why the module declares `go 1.26.11` and `toolchain go1.27.4` | [0007-MADR](decisions/0007-MADR-move-toolchain-to-go-1-27-4-and-floor-to-1-26-11.md) |
 | know why `update` and releases use go-selfupdate-lib v1.26.3 | [0008-MADR](decisions/0008-MADR-adopt-go-selfupdate-lib-v1.26.3.md) |
 | know why the root README is short and the procedures live in guides | [0009-MADR](decisions/0009-MADR-reorganize-the-documentation-tree.md) |
+| know why the tool schemas and cookie jar are being hardened | [0013-MADR](decisions/0013-MADR-harden-tool-schemas-and-repair-engine-defects.md) |

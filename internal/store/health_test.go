@@ -28,8 +28,8 @@ func TestHealthTracking(t *testing.T) {
 		t.Errorf("expected 2 consecutive failures, got %d", h.ConsecFails)
 	}
 
-	// Record CAPTCHA
-	s.RecordCAPTCHA(provider)
+	// Record CAPTCHA (no UA known for this challenge)
+	s.RecordCAPTCHA(provider, "")
 	h = s.GetHealth(provider)
 	if h.ConsecFails != 3 {
 		t.Errorf("expected 3 consecutive failures, got %d", h.ConsecFails)

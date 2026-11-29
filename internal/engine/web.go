@@ -58,19 +58,29 @@ func (e *SearchEngine) ddgWebSearch(ctx context.Context, query string, maxResult
 	}
 	defer closeResponseBody(resp.Body)
 
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("ddg web search failed with status %d", resp.StatusCode)
-	}
-
 	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, config.MaxBodyBytes))
 	if err != nil {
 		return nil, err
 	}
-	if challenge := detectDDGChallenge(bodyBytes); challenge != "" {
-		e.store.RecordCAPTCHA("DuckDuckGo")
+
+	// HTTP 202 with a challenge body is the block DuckDuckGo serves to
+	// non-browser clients (live probe 2026-11-29, MADR 0013). It takes the
+	// same challenge path as a 200 challenge page, not a status error.
+	challenge := detectDDGChallenge(bodyBytes)
+	if resp.StatusCode == http.StatusAccepted && challenge != "" {
+		e.recordCAPTCHA("DuckDuckGo", "html.duckduckgo.com")
+		pwBytes, pwErr := e.browserFetch(ctx, "https://html.duckduckgo.com/html?q="+url.QueryEscape(query))
+		if pwErr != nil {
+			return nil, ErrCAPTCHADetected
+		}
+		bodyBytes = pwBytes
+	} else if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("ddg web search failed with status %d", resp.StatusCode)
+	} else if challenge != "" {
+		e.recordCAPTCHA("DuckDuckGo", "html.duckduckgo.com")
 
 		// Workaround 2: Fallback to Playwright
-		pwBytes, pwErr := e.fetchWithPlaywright(ctx, "https://html.duckduckgo.com/html?q="+url.QueryEscape(query))
+		pwBytes, pwErr := e.browserFetch(ctx, "https://html.duckduckgo.com/html?q="+url.QueryEscape(query))
 		if pwErr == nil {
 			bodyBytes = pwBytes
 		} else {
@@ -92,7 +102,7 @@ func (e *SearchEngine) ddgWebSearch(ctx context.Context, query string, maxResult
 		link, exists := s.Find(".result__a").Attr("href")
 		snippet := strings.TrimSpace(s.Find(".result__snippet").Text())
 
-		if title != "" && exists && link != "" {
+		if title != "" && exists && link != "" && !strings.HasPrefix(link, "https://duckduckgo.com/y.js?") {
 			results = append(results, models.SearchResult{
 				Title:       title,
 				URL:         link,

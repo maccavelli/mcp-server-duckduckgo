@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/tidwall/buntdb"
+	"golang.org/x/net/publicsuffix"
 )
 
 const (
@@ -70,8 +71,13 @@ func fromHTTPCookie(c *http.Cookie) StoredCookie {
 	}
 }
 
-// cookieKey builds a BuntDB key for a cookie: "cookie:{domain}:{name}".
-func cookieKey(domain, name string) string {
+// cookieKey builds a BuntDB key for a cookie. Host-only cookies carry the
+// "@" marker so they are served only to the exact host; domain cookies
+// are keyed by the attribute domain and served to its subdomains too.
+func cookieKey(domain, name string, hostOnly bool) string {
+	if hostOnly {
+		return cookiePrefix + "@" + domain + ":" + name
+	}
 	return cookiePrefix + domain + ":" + name
 }
 
@@ -87,6 +93,60 @@ func NewBuntDBJar(db *buntdb.DB) *BuntDBJar {
 	return &BuntDBJar{db: db}
 }
 
+// domainMatch reports whether host is the domain itself or a subdomain of
+// it (RFC 6265 §5.1.3). Both are compared case-insensitively.
+func domainMatch(host, domain string) bool {
+	host = strings.ToLower(host)
+	domain = strings.ToLower(domain)
+	if host == domain {
+		return true
+	}
+	return strings.HasSuffix(host, "."+domain)
+}
+
+// acceptableCookieDomain validates a server-supplied Domain attribute
+// against the request host per RFC 6265 §5.3: the attribute must
+// domain-match the request host and must not be a public suffix. An
+// empty attribute means a host-only cookie and is always acceptable.
+func acceptableCookieDomain(requestHost, attr string) bool {
+	if attr == "" {
+		return true
+	}
+	domain := strings.ToLower(strings.TrimPrefix(attr, "."))
+	if domain == "" {
+		return false
+	}
+	if !domainMatch(strings.ToLower(requestHost), domain) {
+		return false
+	}
+	// publicsuffix.List covers ICANN and private sections; a cookie whose
+	// domain is itself a public suffix would be scoped to every registrant
+	// under it (Domain=com, Domain=co.uk).
+	if suffix, _ := publicsuffix.PublicSuffix(domain); suffix == domain {
+		return false
+	}
+	return true
+}
+
+// pathMatch implements RFC 6265 §5.1.4: the request path equals the
+// cookie path, or the cookie path is a prefix ending at a / boundary,
+// or the cookie path ends with / and is a prefix.
+func pathMatch(requestPath, cookiePath string) bool {
+	if cookiePath == "" {
+		return true
+	}
+	if requestPath == cookiePath {
+		return true
+	}
+	if !strings.HasPrefix(requestPath, cookiePath) {
+		return false
+	}
+	if strings.HasSuffix(cookiePath, "/") {
+		return true
+	}
+	return strings.HasPrefix(requestPath[len(cookiePath):], "/")
+}
+
 // SetCookies persists cookies received from the given URL into BuntDB.
 // Called automatically by http.Client after each response.
 // BuntDB's MVCC guarantees atomic writes — no partial cookie state.
@@ -99,13 +159,21 @@ func (j *BuntDBJar) SetCookies(u *url.URL, cookies []*http.Cookie) {
 
 	if err := j.db.Update(func(tx *buntdb.Tx) error {
 		for _, c := range cookies {
+			if !acceptableCookieDomain(domain, c.Domain) {
+				slog.Debug("refused cookie with invalid domain attribute",
+					"request_host", domain, "cookie_domain", c.Domain, "name", c.Name)
+				continue
+			}
 			sc := fromHTTPCookie(c)
-			if sc.Domain == "" {
+			hostOnly := sc.Domain == ""
+			if hostOnly {
 				sc.Domain = domain
+			} else {
+				sc.Domain = strings.ToLower(strings.TrimPrefix(sc.Domain, "."))
 			}
 
 			if c.MaxAge < 0 || (!c.Expires.IsZero() && time.Until(c.Expires) <= 0) {
-				if _, err := tx.Delete(cookieKey(sc.Domain, sc.Name)); err != nil {
+				if _, err := tx.Delete(cookieKey(sc.Domain, sc.Name, hostOnly)); err != nil {
 					slog.Debug("failed to delete expired cookie", "domain", sc.Domain, "name", sc.Name, "error", err)
 				}
 				continue
@@ -124,7 +192,7 @@ func (j *BuntDBJar) SetCookies(u *url.URL, cookies []*http.Cookie) {
 				}
 			}
 
-			if _, _, err := tx.Set(cookieKey(sc.Domain, sc.Name), string(data), &buntdb.SetOptions{
+			if _, _, err := tx.Set(cookieKey(sc.Domain, sc.Name, hostOnly), string(data), &buntdb.SetOptions{
 				Expires: true,
 				TTL:     ttl,
 			}); err != nil {
@@ -137,12 +205,14 @@ func (j *BuntDBJar) SetCookies(u *url.URL, cookies []*http.Cookie) {
 	}
 }
 
-// getCookieDomains generates all valid parent domains for cookie matching.
+// getCookieDomains generates the exact host and its parent domains for
+// cookie matching. Host-only cookies live under the "@"-marked exact
+// host key and are served only there; domain cookies live under the
+// attribute domain and are served to that domain and its subdomains.
+// The dotted variants are kept for entries written by older versions of
+// this jar.
 func getCookieDomains(hostname string) []string {
-	domains := []string{hostname}
-	if !strings.HasPrefix(hostname, ".") {
-		domains = append(domains, "."+hostname)
-	}
+	domains := []string{"@" + hostname, hostname, "." + hostname}
 	parts := strings.Split(hostname, ".")
 	for i := 1; i < len(parts)-1; i++ {
 		parent := strings.Join(parts[i:], ".")
@@ -174,8 +244,8 @@ func (j *BuntDBJar) Cookies(u *url.URL) []*http.Cookie {
 					return true
 				}
 
-				// Filter: skip cookies whose path doesn't match.
-				if c.Path != "" && !strings.HasPrefix(u.Path, c.Path) {
+				// Filter: skip cookies whose path doesn't match (RFC 6265 §5.1.4).
+				if !pathMatch(u.Path, c.Path) {
 					return true
 				}
 

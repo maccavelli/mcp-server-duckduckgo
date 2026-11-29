@@ -38,7 +38,7 @@ func (e *SearchEngine) BingWebSearch(ctx context.Context, query string, maxResul
 		return nil, err
 	}
 	if challenge := detectBingChallenge(bodyBytes); challenge != "" {
-		e.store.RecordCAPTCHA("Bing")
+		e.recordCAPTCHA("Bing", "www.bing.com")
 		return nil, ErrCAPTCHADetected
 	}
 

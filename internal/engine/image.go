@@ -49,7 +49,7 @@ func (e *SearchEngine) ddgImageSearch(ctx context.Context, query string, maxResu
 	defer closeResponseBody(resp.Body)
 
 	if isJSONEndpointServingHTML(resp) {
-		e.store.RecordCAPTCHA("DuckDuckGo Images")
+		e.recordCAPTCHA("DuckDuckGo Images", "duckduckgo.com")
 		return nil, ErrCAPTCHADetected
 	}
 
