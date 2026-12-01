@@ -65,7 +65,7 @@ func TestMakefileStamps(t *testing.T) {
 		t.Fatalf("old stamp names remain:\n%s", out)
 	}
 	var buildLine, linuxLine string
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		if !strings.Contains(line, "buildinfo.version=") {
 			continue
 		}
@@ -261,7 +261,7 @@ func TestMakefileVerify(t *testing.T) {
 	root := moduleRoot(t)
 	text := string(mustRead(t, filepath.Join(root, "Makefile")))
 	var verifyLine string
-	for _, line := range strings.Split(text, "\n") {
+	for line := range strings.SplitSeq(text, "\n") {
 		if strings.HasPrefix(line, "verify:") {
 			verifyLine = line
 		}

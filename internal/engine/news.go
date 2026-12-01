@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -171,11 +172,8 @@ func prepareNewsQuery(raw string) (string, string, error) {
 
 	df := ""
 	for _, candidate := range []string{"d", "w", "m"} {
-		for _, got := range dfs {
-			if got == candidate {
-				df = candidate
-				break
-			}
+		if slices.Contains(dfs, candidate) {
+			df = candidate
 		}
 		if df != "" {
 			break
