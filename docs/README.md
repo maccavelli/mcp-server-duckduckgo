@@ -32,6 +32,10 @@ Records for this repository. The numbering sequence is repository-wide.
 | [0013](decisions/0013-PLAN-harden-tool-schemas-and-repair-engine-defects.md) | PLAN | Implement the tool-schema hardening and engine-defect repair |
 | [0014](decisions/0014-MADR-update-stale-dependency-pins.md) | MADR | Update the stale dependency pins to current compatible stable releases |
 | [0014](decisions/0014-PLAN-update-stale-dependency-pins.md) | PLAN | Implement the stale dependency pin update |
+| [0015](decisions/0015-MADR-make-format-authoritative-with-one-shared-result-shape.md) | MADR | Make `format` authoritative with one representation per format and one result shape for every search tool (accepted) |
+| [0015](decisions/0015-PLAN-make-format-authoritative-with-one-shared-result-shape.md) | PLAN | Implement the authoritative `format` and the shared result shape (proposed) |
+| [0016](decisions/0016-MADR-pin-input-validation-and-report-fetch-and-session-outcomes.md) | MADR | Pin input validation on every search tool and report fetch and session outcomes in the result (accepted) |
+| [0016](decisions/0016-PLAN-pin-input-validation-and-report-fetch-and-session-outcomes.md) | PLAN | Implement shared input validation and per-result fetch and session outcomes (proposed) |
 
 ## I want to…
 
@@ -56,3 +60,5 @@ Records for this repository. The numbering sequence is repository-wide.
 | know why the root README is short and the procedures live in guides | [0009-MADR](decisions/0009-MADR-reorganize-the-documentation-tree.md) |
 | know why the tool schemas and cookie jar are being hardened | [0013-MADR](decisions/0013-MADR-harden-tool-schemas-and-repair-engine-defects.md) |
 | know which pins moved after v1.4.0 and why got and fetchup stay behind | [0014-MADR](decisions/0014-MADR-update-stale-dependency-pins.md) |
+| know what each `format` sends and why `hybrid` and `results_md` are going | [0015-MADR](decisions/0015-MADR-make-format-authoritative-with-one-shared-result-shape.md) |
+| know how fetch failures and `session_id` are reported | [0016-MADR](decisions/0016-MADR-pin-input-validation-and-report-fetch-and-session-outcomes.md) |
