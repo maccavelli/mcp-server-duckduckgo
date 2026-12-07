@@ -4,16 +4,47 @@ Task index: [docs/README.md](../README.md).
 
 The server registers seven tools. Search tools share `query`,
 `max_results`, and `format`. The schema enforces `max_results` 1-50 with
-a default of 5, `query` non-empty, and `format` as the enum `hybrid`,
-`json`, `markdown`; invalid values are tool errors. When a call omits
-`format`, the handler uses `DDG_DEFAULT_FORMAT` when set, else `json`
-(the schema deliberately carries no `format` default so the environment
-variable keeps precedence).
+a default of 5, `query` non-empty, and `format` as the string enum
+`json`, `markdown`, `structured`. Invalid values, including `hybrid`, are
+tool errors. When a call omits `format`, the handler uses
+`DDG_DEFAULT_FORMAT` when set, else `json` (the schema deliberately
+carries no `format` default so the environment variable keeps
+precedence). An invalid `DDG_DEFAULT_FORMAT` fails start-up.
 
-`json` returns the structured result. `markdown` returns rendered Markdown as text content. `hybrid` returns the structured result and also fills `results_md`.
-The approved replacement in
-[0015-MADR-make-format-authoritative-with-one-shared-result-shape.md](../decisions/0015-MADR-make-format-authoritative-with-one-shared-result-shape.md)
-is not yet implemented: it removes `hybrid` and `results_md`, adds `structured`, and keeps orchestrator telemetry out of content.
+The declared string `format` enum is the key the gateway reads for
+presentation ownership. A tool that declares it owns its presentation;
+the gateway forwards `content` and `structuredContent` as received.
+
+All five search tools declare the same `outputSchema`, inferred from
+`models.SearchResponse`. Every success puts that flat object in
+`structuredContent`:
+
+```json
+{"summary": "Found 2 images results for 'gopher'",
+ "query": "gopher", "search_type": "images", "endpoint": "DuckDuckGo", "total_count": 2,
+ "results": [{"title": "…", "url": "https://page.example/", "media_url": "https://img.example/a.png",
+              "thumbnail_url": "https://img.example/t.png", "source": "…"}]}
+```
+
+There is no `data` wrapper, no `version`, and no rendering field inside
+`structuredContent`. `results_md` is gone. `url` is always the page URL.
+`media_url` is omitted when it equals that page URL, so a video whose
+media URL is the watch URL does not duplicate it. News, images, and
+videos set `endpoint` to `DuckDuckGo`; web and books omit it. Zero hits
+return `results: []`, never `null`.
+
+| `format` | `content` | `structuredContent` |
+| :--- | :--- | :--- |
+| `json` | compact JSON of the `SearchResponse` | the same data |
+| `markdown` | markdown rendering of the results | the same data |
+| `structured` | empty array, set explicitly | the same data |
+
+Orchestrator telemetry lives in result metadata only. For `structured`,
+raw `content` is empty in standalone and orchestrated modes.
+
+Callers that previously sent `hybrid` should send `markdown`: that is the
+rendered text plus the same structured data, without a second copy of the
+rendering inside the data.
 
 ## search_web
 
@@ -27,13 +58,13 @@ Description, from `internal/handler/search/tools.go`:
 | :--- | :--- | :--- |
 | `query` | yes | Search query. Non-empty (`minLength: 1`); whitespace-only is rejected by the handler. |
 | `max_results` | no | 1-50, schema `default: 5`. Values outside the range are tool errors. |
-| `format` | no | Schema enum: `hybrid`, `json`, `markdown`. Other values are tool errors. |
+| `format` | no | Schema enum: `json`, `markdown`, `structured`. Other values, including `hybrid`, are tool errors. |
 | `fetch_content` | no | When true, fetch each result URL. Default false. |
 
 Every search tool carries `Title` and annotations (`readOnlyHint: true`,
-`openWorldHint: true`). A `json` or `hybrid` success returns the payload
-in `structuredContent` and the same JSON as a text-content block, so
-text-only clients see it too.
+`openWorldHint: true`). Every success returns the shared `SearchResponse`
+in `structuredContent`. `json` also sends that JSON as a text block.
+`markdown` sends the rendering as text. `structured` sends no text block.
 
 Registered in `internal/handler/search/tools.go`.
 
@@ -82,7 +113,7 @@ Description, from `internal/handler/media/tools.go`:
 | :--- | :--- | :--- |
 | `query` | yes | Search keywords. Non-empty; whitespace-only rejected. |
 | `max_results` | no | 1-50, schema `default: 5`. |
-| `format` | no | Schema enum: `hybrid`, `json`, `markdown`. |
+| `format` | no | Schema enum: `json`, `markdown`, `structured`. Other values, including `hybrid`, are tool errors. |
 
 There is no `fetch_content` field. Registered in `internal/handler/media/tools.go`.
 
@@ -112,10 +143,11 @@ Description, from `internal/handler/search/tools.go`:
 
 ## get_internal_logs
 
-Registered by `internal/handler/system/tools.go` through `mcplib` `v1.6.0`
-`RegisterDiagnosticTool`, with the domain `duckduckgo`. The description
-`mcplib` builds starts with `[DIRECTIVE: DUCKDUCKGO TELEMETRY]` and says
-the tool retrieves diagnostic logs from that server's memory buffer.
+Registered by `internal/handler/system/tools.go` through
+`github.com/maccavelli/go-mcp-lib/fleet/diagnostics` `RegisterTool`, with
+the domain `duckduckgo`. The description that package builds starts with
+`[DIRECTIVE: DUCKDUCKGO TELEMETRY]` and says the tool retrieves diagnostic
+logs from that server's memory buffer.
 
 | Field | Required | Meaning |
 | :--- | :--- | :--- |

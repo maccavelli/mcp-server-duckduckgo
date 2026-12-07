@@ -144,7 +144,8 @@ exists before and after, so either repository can roll back alone.
 ## Execution Record
 
 The MADR was accepted on 2026-12-05. Phase 1 execution evidence follows.
-Phase 2 executed on 2026-12-07; Phase 3 has not started.
+Phase 2 executed on 2026-12-07. Phase 3 automated work executed on
+2026-12-07; the owner live step remains pending.
 
 ### 2026-12-07 — readiness amendments
 
@@ -391,3 +392,71 @@ Production files were not changed. Phase 2 added `internal/handler/contract_test
 and `internal/handler/testdata/result_shape.golden`. `docs/README.md` already
 indexes this pair; `docs/guides/mcp-tools.md` and `docs/architecture.md` stay
 in Phase 3. The PLAN remains `in-progress`.
+
+### 2026-12-07 — Phase 3 pass 1, docs, gates, records
+
+Provenance: independent gobble process using `grok/grok-4.6`, medium reasoning.
+Owner approved Phase 3 execution and authorized commits and push to `main`
+in this turn, with the stream constraint that Phase 3 commits locally and
+does not push. Starting HEAD was clean `73220fe`, level with `origin/main`.
+
+Re-grounding at `73220fe`: Phase 2 tests and golden match the live handlers.
+`internal/models/models.go` holds `Format` `json`/`markdown`/`structured`,
+flat `SearchResult`/`SearchResponse`, and no `results_md`.
+Search and media `Handle` switches return JSON text, markdown text, or an
+explicit empty `content` slice, always with `Out = *models.SearchResponse`.
+Video `media_url` is cleared when it equals the page URL. Orchestrator
+middleware writes telemetry to result metadata. No open MADR row needed a
+new ruling. The MADR was not amended. No Go file was edited.
+
+Docs rows:
+
+* `docs/guides/mcp-tools.md` now lists `json`, `markdown`, `structured`; the
+  content and `structuredContent` layout for each; default precedence
+  `DDG_DEFAULT_FORMAT` then `json`; rejection of invalid values including
+  `hybrid`; no rendering field in `structuredContent`; the shared flat
+  shape; identical output schema across the five search tools; video
+  `media_url` omission; metadata-only orchestrator telemetry with empty
+  `structured` content in both modes; and `format` as the gateway key.
+  `hybrid` is migration guidance only.
+* `docs/architecture.md` Response contract describes that same current
+  implementation, not approved-but-unimplemented behavior.
+* `docs/README.md` already indexed this pair. The "I want to…" row that
+  said formats/`hybrid` were "going" now points at current behavior.
+
+Heavy gate (one full-module run; no second local suite):
+
+```text
+run-on-host --need windows -- make pre-add-check
+```
+
+Exited 0 on the Windows host (`windows/amd64`). Queue wait 0s, elapsed 40s.
+`go-precheck: 78 file(s) clean (gofmt, golangci-lint, go vet, go test, govulncheck).`
+Scratch log: `/tmp/ddg-0015-p3-logs/windows-pre-add-check.txt`.
+
+First `make disclosure-check` after the docs edits exited 1: one macOS home
+path in this execution entry's `run-on-host` command line. That path was
+replaced with the skill script name only. No other committed file was
+changed for that finding.
+
+Record gates after that correction (`/tmp/ddg-0015-p3-logs/record-gates-2.txt`):
+
+* `make check-records` — exit 0
+* `make markdownlint` — 54 files, 0 issues, exit 0
+* `make disclosure-check` — 148 files scanned, 0 findings, exit 0
+* `git diff --check` — exit 0
+
+Phase 3 automated work is done. The PLAN stays `in-progress`: the owner live
+step remains pending (one `search_web` per format through the gateway after
+owner install, recording block layout and whether `structuredContent` is
+shown). This stream does not push.
+
+### 2026-12-07 — Phase 3 follow-up, `get_internal_logs` registration
+
+`docs/guides/mcp-tools.md` still named `mcplib` `v1.6.0`
+`RegisterDiagnosticTool` for `get_internal_logs`. The live call is
+`diagnostics.RegisterTool` in `github.com/maccavelli/go-mcp-lib/fleet/diagnostics`.
+The guide now names that package. No other pre-migration statement remained
+in the guide; `hybrid`/`results_md` lines stay as migration guidance. No Go
+file changed. The Windows pre-add result from Phase 3 pass 1 is unchanged.
+This stream amends the local Phase 3 commit and does not push.

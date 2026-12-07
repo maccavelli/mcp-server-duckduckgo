@@ -60,5 +60,5 @@ Records for this repository. The numbering sequence is repository-wide.
 | know why the root README is short and the procedures live in guides | [0009-MADR](decisions/0009-MADR-reorganize-the-documentation-tree.md) |
 | know why the tool schemas and cookie jar are being hardened | [0013-MADR](decisions/0013-MADR-harden-tool-schemas-and-repair-engine-defects.md) |
 | know which pins moved after v1.4.0 and why got and fetchup stay behind | [0014-MADR](decisions/0014-MADR-update-stale-dependency-pins.md) |
-| know what each `format` sends and why `hybrid` and `results_md` are going | [0015-MADR](decisions/0015-MADR-make-format-authoritative-with-one-shared-result-shape.md), amended 2026-12-07 for the approved pilot migration |
+| know what each `format` sends | [0015-MADR](decisions/0015-MADR-make-format-authoritative-with-one-shared-result-shape.md) |
 | know how fetch failures and `session_id` are reported | [0016-MADR](decisions/0016-MADR-pin-input-validation-and-report-fetch-and-session-outcomes.md) |

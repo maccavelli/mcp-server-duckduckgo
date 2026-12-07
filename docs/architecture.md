@@ -37,10 +37,29 @@ health. A failure to open the file uses an in-memory store for that process.
 
 ## Response contract
 
-The current handlers still expose `hybrid` and `results_md`. The approved but
-unimplemented contract in
-[0015-MADR-make-format-authoritative-with-one-shared-result-shape.md](decisions/0015-MADR-make-format-authoritative-with-one-shared-result-shape.md)
-replaces them with one shared result shape and metadata-only orchestrator telemetry.
+The five search tools share one typed result, `models.SearchResponse`, and
+declare the same `outputSchema`. `format` is a string enum of `json`,
+`markdown`, and `structured`. The declared `format` property is the key
+the gateway reads for presentation ownership.
+
+When a call omits `format`, the handler uses `DDG_DEFAULT_FORMAT` if that
+variable is set, else `json`. An invalid `DDG_DEFAULT_FORMAT` fails
+start-up. An invalid call value, including `hybrid`, is a tool error.
+
+Every success puts the same flat object in `structuredContent`:
+`summary`, `query`, `search_type`, optional `endpoint`, `total_count`,
+and `results`. There is no `data` wrapper, no `version`, and no rendering
+field. `url` is the page URL. `media_url` is omitted when it equals that
+page URL.
+
+| `format` | `content` | `structuredContent` |
+| :--- | :--- | :--- |
+| `json` | compact JSON of that object | the object |
+| `markdown` | markdown rendering | the object |
+| `structured` | empty array | the object |
+
+Orchestrator telemetry is result metadata only. For `structured`, raw
+`content` stays empty in standalone and orchestrated modes.
 
 ## Tools
 
