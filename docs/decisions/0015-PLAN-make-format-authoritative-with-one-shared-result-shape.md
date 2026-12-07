@@ -274,3 +274,18 @@ repository remained on `main`; no tag or release was created. The PLAN stays
 `in-progress`: Phase 2's shared assertions, golden fixtures and wire-byte
 measurements, and Phase 3's format/architecture documentation and full
 acceptance work remain open.
+
+### 2026-12-07 — CI evidence and test-failure correction
+
+The historical red gate at implementation commit `29017b8`, GitHub Actions run
+47765811706, failed `TestFetchRetryClosesEveryBody`: two response bodies closed
+instead of three. The previous entry named only the sibling VQD retry test;
+this correction records the actual CI failure. Neither test was changed or
+fixed in Phase 1.
+
+Current `main` at `7d933ed` passed GitHub Actions run 47766013839: validation,
+release builds, and identity checks on darwin/arm64, linux/amd64 and
+windows/amd64. Publishing remained skipped because no tag was pushed. The
+intermediate record commits `9d29f66` and `7d933ed` passed. The execution
+evidence and final green CI replace the earlier statement that the commit gate
+remained red; they do not eliminate the retry tests' observed flakiness.
