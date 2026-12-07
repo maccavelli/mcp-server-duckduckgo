@@ -143,7 +143,8 @@ exists before and after, so either repository can roll back alone.
 
 ## Execution Record
 
-Not started. The MADR was accepted on 2026-12-05.
+The MADR was accepted on 2026-12-05. Phase 1 execution evidence follows;
+Phases 2 and 3 have not started.
 
 ### 2026-12-07 — readiness amendments
 
