@@ -83,6 +83,8 @@ func TestGetVQD202WithToken(t *testing.T) {
 }
 
 // Every retry attempt must close its response body, including the last.
+// Use the test's lifetime, not a two-second deadline shorter than the
+// cumulative retry delays (0015 R27).
 func TestFetchRetryClosesEveryBody(t *testing.T) {
 	var closes atomic.Int32
 	client := newMockClient(func(req *http.Request) (*http.Response, error) {
@@ -93,8 +95,7 @@ func TestFetchRetryClosesEveryBody(t *testing.T) {
 	})
 	e := newTestEngine(t)
 	e.Client = client
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
+	ctx := t.Context()
 	_, err := e.FetchContent(ctx, "https://example.com/x")
 	if err == nil {
 		t.Fatal("expected an error after exhausted retries")
@@ -104,6 +105,8 @@ func TestFetchRetryClosesEveryBody(t *testing.T) {
 	}
 }
 
+// TestVQDRetryClosesEveryBody uses the test lifetime for the same reason as
+// TestFetchRetryClosesEveryBody (0015 R27).
 func TestVQDRetryClosesEveryBody(t *testing.T) {
 	var closes atomic.Int32
 	client := newMockClient(func(req *http.Request) (*http.Response, error) {
@@ -114,8 +117,7 @@ func TestVQDRetryClosesEveryBody(t *testing.T) {
 	})
 	e := newTestEngine(t)
 	e.Client = client
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
+	ctx := t.Context()
 	_, err := e.getVQD(ctx, "test")
 	if err == nil {
 		t.Fatal("expected an error after exhausted retries")

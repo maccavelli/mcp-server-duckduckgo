@@ -238,6 +238,7 @@ meant. The issue's criterion "hybrid ≤ json + a small constant" is carried by
 | R24 | recovered handler panic | decided 2026-12-07 — sanitized `isError`, no structured output, subsequent calls continue | `TestRecoveredPanicHasNoStructuredContent` | propagate the panic value |
 | R25 | published go-mcp-lib pilot on the declared Go floor | decided 2026-12-06, decision-maker: owner — use `go-mcp-lib v0.1.0` and `fleet/v0.1.0` without a local replace; both declare `go 1.27.0`, so this module's floor and `MOD_VERSION` become `1.27.0`, superseding 0007's `1.26.11` floor | `go list -m all`, `go mod tidy -diff`, `go.mod` and `Makefile` assertions | restore `go 1.26.11` while retaining either dependency |
 | R26 | Windows lock setup or release fails | decided 2026-12-07, decision-maker: owner — check open, lock, close, truncate, write and unlock errors; failed setup closes the file; release always closes and clears `globalLock`; use the cleaned caller-supplied lock path with owner-only permissions, matching non-Windows behavior | `TestWindowsLockErrors`, existing `TestTryLock`; Windows `go test ./internal/lifecycle` and pre-add lint | discard any error or leave `globalLock` pointing at a closed file |
+| R27 | retry-body tests run slowly enough that their two-second test context expires | decided 2026-12-07, decision-maker: owner — retain the three-response closure assertion but remove the artificial two-second parent deadline: one- and two-second backoffs mean attempt 3 cannot begin before that deadline. Use `t.Context()`; production request and retry budgets do not change | `TestFetchRetryClosesEveryBody`, `TestVQDRetryClosesEveryBody`; repeated runs and Windows pre-add | restore `context.WithTimeout(..., 2*time.Second)` in either test |
 
 ### Confirmation
 
@@ -330,4 +331,7 @@ approved pilot and is replaced by a positive version and floor gate. R1–R19
 and R22–R25 are pinned by Phase 1's red-first tests and plants; the shared
 assertion, wire-byte measurements, golden fixtures and Phase 3 suite remain in
 their existing phases. R26, added on 2026-12-07, includes the Windows lock
-repairs required by the selected Windows pre-add run.
+repairs required by the selected Windows pre-add run. R27, added the same day
+on the owner's "find and fix the flake amend the madr and plan. proceed"
+instruction, corrects the retry tests' artificial two-second deadline without
+changing production retry or request budgets.

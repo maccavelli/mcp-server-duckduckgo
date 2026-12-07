@@ -13,7 +13,7 @@ Associated MADR: [0015-MADR-make-format-authoritative-with-one-shared-result-sha
 All five search tools register one typed result (`models.SearchResponse`) that
 declares an `outputSchema`. `format` is a typed enum whose values each produce
 one representation per view, and no rendering travels inside
-`structuredContent`. Every decided row (R1–R19 and R22–R26) has a test. New assertions are seen failing first; preserved behavior is recorded as baseline-green and then fails on its plant.
+`structuredContent`. Every decided row (R1–R19 and R22–R27) has a test. New assertions are seen failing first; preserved behavior is recorded as baseline-green and then fails on its plant.
 
 ## Scope
 
@@ -24,7 +24,7 @@ the equivalent under `internal/registry`) that walks every registered search
 tool, `testdata/result_shape.golden`, `docs/guides/mcp-tools.md`,
 `docs/architecture.md`, `docs/README.md`.
 
-Out: input-validation and fetch-outcome rows (0016), except format states decided by R23, and any magictools file. The approved pilot migration is in scope: `go-mcp-lib` `v0.1.0`, `fleet/v0.1.0`, and the startup, registration and test files required by R6 and R22–R25. `go.mod`, `go.sum`, `Makefile:1`, `internal/registry`, `internal/handler/system`, `internal/util/mcp_helpers.go`, and the affected `cmd/mcp-server-duckduckgo` files are included only as needed for that migration. The dated supersession notes in the 0007 pair are included. The owner's 2026-12-07 option 1 ruling also includes `internal/lifecycle/lock_windows.go` and its Windows test for R26's five pre-existing lint findings. Phase 1 does not rewrite the format guide, architecture or golden fixtures, which remain in Phases 2 and 3.
+Out: input-validation and fetch-outcome rows (0016), except format states decided by R23, and any magictools file. The approved pilot migration is in scope: `go-mcp-lib` `v0.1.0`, `fleet/v0.1.0`, and the startup, registration and test files required by R6 and R22–R25. `go.mod`, `go.sum`, `Makefile:1`, `internal/registry`, `internal/handler/system`, `internal/util/mcp_helpers.go`, and the affected `cmd/mcp-server-duckduckgo` files are included only as needed for that migration. The dated supersession notes in the 0007 pair are included. The owner's 2026-12-07 option 1 ruling also includes `internal/lifecycle/lock_windows.go` and its Windows test for R26's five pre-existing lint findings. R27 includes only the two retry tests in `internal/engine/hardening_test.go`; no engine production file changes. Phase 1 does not rewrite the format guide, architecture or golden fixtures, which remain in Phases 2 and 3.
 
 ## Grounding Reference
 
@@ -88,7 +88,7 @@ deviation:
    `github.com/maccavelli/go-mcp-lib/fleet v0.1.0` and no `mcplib` module; there
    is no local `replace`. `go.mod` says `go 1.27.0` and `toolchain go1.27.4`,
    and `Makefile:1` says `MOD_VERSION := 1.27.0`.
-8. Exit criterion: allocated R1–R19 and R22–R26 checks green; plants caught; `make pre-add-check FILES="…"` passes. Engine production files stay untouched; the existing engine test is migrated with the model change. R26's Windows tests and lint run through `run-on-host --need windows`; the pre-existing findings are not suppressed.
+8. Exit criterion: allocated R1–R19 and R22–R27 checks green; plants caught; `make pre-add-check FILES="…"` passes. Engine production files stay untouched; the existing engine test is migrated with the model change. R26's Windows tests and lint run through `run-on-host --need windows`; the pre-existing findings are not suppressed. R27 removes the retry tests' artificial two-second deadline and is proved by a restored-deadline plant in scratch.
 
 ## Phase 2 — the shared assertion, bytes and golden
 
@@ -136,7 +136,7 @@ exists before and after, so either repository can roll back alone.
 
 ## Completion Criteria
 
-1. R1–R19 and R22–R26 each map to a green test or gate, with new assertions seen red and preserved behavior pinned by plants.
+1. R1–R19 and R22–R27 each map to a green test or gate, with new assertions seen red and preserved behavior pinned by plants.
 2. R20 stays referenced to magictools 0030 P9.
 3. `docs/guides/mcp-tools.md` documents the contract; `docs/README.md` lists this pair.
 4. This PLAN moves to `complete` only when every criterion above is met.
@@ -288,4 +288,38 @@ release builds, and identity checks on darwin/arm64, linux/amd64 and
 windows/amd64. Publishing remained skipped because no tag was pushed. The
 intermediate record commits `9d29f66` and `7d933ed` passed. The execution
 evidence and final green CI replace the earlier statement that the commit gate
-remained red; they do not eliminate the retry tests' observed flakiness.
+remained red; they did not fix the retry tests' observed flakiness.
+
+### 2026-12-07 — R27 retry-body test flake
+
+The owner instructed: "find and fix the flake amend the madr and plan.
+proceed". At clean `4b7d25e`, `go test -count=20 -run
+'^(TestFetchRetryClosesEveryBody|TestVQDRetryClosesEveryBody)$'
+./internal/engine` exited 1 in 82.125s, repeatedly failing one or both tests
+with `bodies closed=2, want 3`. CI run 47765811706 had independently failed
+the fetch variant the same way.
+
+Root cause: each test created a two-second parent context. Backoff is one
+second after attempt 1 and two seconds after attempt 2, so attempt 3 begins
+only as that context expires. When cancellation wins, no third response exists
+to close; this was a test scheduling defect, not evidence that production lost
+a close. Production request and retry budgets are unchanged.
+
+Both tests now use `t.Context()` and retain the exact three-close assertions.
+One fixed run passed with each test taking about seven seconds (including the
+final four-second delay), 14.566s total. Five fixed rounds passed in 70.831s.
+The scratch plant restored `context.WithTimeout(context.Background(),
+2*time.Second)` in both tests and ran the same selection with `-count=5`: it
+exited 1 in 21.084s, with `TestVQDRetryClosesEveryBody` again reporting two
+closes. No production file was edited for R27.
+
+Two attempted repetition runs exceeded the coordinator's 120-second command
+limit because each full round takes about 14 seconds; neither was counted as a
+hang or as green evidence. The bounded five-round command used an explicit
+180-second limit.
+
+Final `run-on-host --need windows -- make pre-add-check` exited 0 in 47s:
+`go-precheck: 77 file(s) clean (gofmt, golangci-lint, go vet, go test,
+govulncheck).` The full engine package passed on Windows with both corrected
+retry tests. Final record and Markdown gates must pass before this fix is
+committed and pushed under the session's existing `main` authorization.
