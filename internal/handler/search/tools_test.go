@@ -6,124 +6,58 @@ import (
 
 	"github.com/maccavelli/mcp-server-duckduckgo/internal/engine"
 	"github.com/maccavelli/mcp-server-duckduckgo/internal/models"
-
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type mockEngine struct{}
 
-func (m *mockEngine) WebSearch(ctx context.Context, query string, maxResults int) ([]models.SearchResult, error) {
-	return []models.SearchResult{{URL: "http://example.com", Title: "Web Result"}}, nil
+func (m *mockEngine) WebSearch(context.Context, string, int) ([]models.SearchResult, error) {
+	return []models.SearchResult{{URL: "https://example.com", Title: "Web Result"}}, nil
 }
-func (m *mockEngine) NewsSearch(ctx context.Context, query string, maxResults int) ([]models.SearchResult, error) {
+func (m *mockEngine) NewsSearch(context.Context, string, int) ([]models.SearchResult, error) {
 	return []models.SearchResult{{Title: "News Result"}}, nil
 }
-func (m *mockEngine) BookSearch(ctx context.Context, query string, maxResults int) ([]models.SearchResult, error) {
+func (m *mockEngine) BookSearch(context.Context, string, int) ([]models.SearchResult, error) {
 	return []models.SearchResult{{Title: "Book Result"}}, nil
 }
-func (m *mockEngine) FetchContent(ctx context.Context, rawURL string) (*engine.FetchedContent, error) {
+func (m *mockEngine) FetchContent(_ context.Context, rawURL string) (*engine.FetchedContent, error) {
 	return &engine.FetchedContent{URL: rawURL, Title: "Mock Page", Content: "Mock content"}, nil
 }
 
-func TestTool_Handle(t *testing.T) {
+func TestToolHandle(t *testing.T) {
 	eng := &mockEngine{}
-	tool := &Tool{
-		Engine:     eng,
-		Type:       "web",
-		SearchFunc: eng.WebSearch,
-		Desc:       "Test description",
+	tool := &Tool{Engine: eng, Type: "web", SearchFunc: eng.WebSearch, Desc: "Test description"}
+	res, response, err := tool.Handle(context.Background(), nil, Input{Query: "test query", MaxResults: 1})
+	if err != nil || res == nil || response == nil {
+		t.Fatalf("Handle: res=%v response=%v err=%v", res, response, err)
 	}
-
-	ctx := context.Background()
-	input := Input{
-		Query:      "test query",
-		MaxResults: 1,
+	if response.Endpoint != "" || len(response.Results) != 1 {
+		t.Errorf("response=%+v", response)
 	}
-
-	// Test Handle
-	_, resp, err := tool.Handle(ctx, &mcp.CallToolRequest{}, input)
-	if err != nil {
-		t.Errorf("Handle failed: %v", err)
-	}
-	if resp == nil {
-		t.Error("expected non-nil response")
-	}
-	if got := resp.(models.SearchResponse).Data.Metadata.Endpoint; got != "" {
-		t.Errorf("web endpoint %q", got)
-	}
-
-	// Verify Name
 	if tool.Name() != "search_web" {
-		t.Errorf("expected search_web, got %s", tool.Name())
+		t.Errorf("name=%s", tool.Name())
 	}
-}
-
-func TestRegister(t *testing.T) {
-	eng := &mockEngine{}
-	Register(eng)
-
-	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "1.0"}, &mcp.ServerOptions{})
-	tool := &Tool{Engine: eng, Type: "web"}
-	tool.Register(srv)
 }
 
 func TestFetchResultContents(t *testing.T) {
-	eng := &mockEngine{}
-	results := []models.SearchResult{
-		{URL: "http://example.com/1"},
-		{URL: "http://example.com/2"},
-		{URL: ""},
-	}
-	enriched := fetchResultContents(context.Background(), eng, results)
-	if len(enriched) != 3 {
-		t.Fatalf("expected 3 results")
-	}
-	if enriched[0].Content != "Mock content" || enriched[0].Title != "Mock Page" {
-		t.Errorf("expected mock content and title, got %s / %s", enriched[0].Content, enriched[0].Title)
+	enriched := fetchResultContents(context.Background(), &mockEngine{}, []models.SearchResult{{URL: "https://example.com/1"}, {URL: "https://example.com/2"}, {URL: ""}})
+	if len(enriched) != 3 || enriched[0].Content != "Mock content" || enriched[0].Title != "Mock Page" {
+		t.Fatalf("enriched=%+v", enriched)
 	}
 }
 
-func TestTool_Handle_FetchContent(t *testing.T) {
+func TestToolHandleFetchContent(t *testing.T) {
 	eng := &mockEngine{}
-	tool := &Tool{
-		Engine:     eng,
-		Type:       searchTypeWeb,
-		SearchFunc: eng.WebSearch,
-	}
-	ctx := context.Background()
-	_, raw, err := tool.Handle(ctx, nil, Input{
-		Query:        "test",
-		FetchContent: true,
-		Format:       "json",
-	})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	resp := raw.(models.SearchResponse)
-	if len(resp.Data.Results) != 1 {
-		t.Fatalf("expected 1 result")
-	}
-	if resp.Data.Results[0].Content != "Mock content" {
-		t.Errorf("expected content to be fetched")
+	tool := &Tool{Engine: eng, Type: searchTypeWeb, SearchFunc: eng.WebSearch}
+	_, response, err := tool.Handle(context.Background(), nil, Input{Query: "test", FetchContent: true, Format: models.FormatJSON})
+	if err != nil || len(response.Results) != 1 || response.Results[0].Content != "Mock content" {
+		t.Fatalf("response=%+v err=%v", response, err)
 	}
 }
 
 func TestFetchURLTool(t *testing.T) {
-	eng := &mockEngine{}
-	tool := &FetchURLTool{Engine: eng}
-	if tool.Name() != "fetch_url" {
-		t.Errorf("unexpected name: %s", tool.Name())
-	}
-	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "1.0"}, &mcp.ServerOptions{})
-	tool.Register(srv)
-
-	ctx := context.Background()
-	res, _, err := tool.Handle(ctx, nil, FetchURLInput{URL: "http://test.com"})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	tc := res.Content[0].(*mcp.TextContent)
-	if tc == nil || len(tc.Text) == 0 {
-		t.Errorf("expected output, got nothing")
+	tool := &FetchURLTool{Engine: &mockEngine{}}
+	res, out, err := tool.Handle(context.Background(), nil, FetchURLInput{URL: "https://example.com"})
+	if err != nil || out != nil || resultText(res) == "" {
+		t.Fatalf("result=%q out=%v err=%v", resultText(res), out, err)
 	}
 }

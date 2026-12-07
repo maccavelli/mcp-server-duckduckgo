@@ -6,8 +6,6 @@ import (
 	"testing"
 
 	"github.com/maccavelli/mcp-server-duckduckgo/internal/models"
-
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func TestNewsToolDesc(t *testing.T) {
@@ -18,20 +16,9 @@ func TestNewsToolDesc(t *testing.T) {
 
 func TestNewsEndpoint(t *testing.T) {
 	eng := &mockEngine{}
-	tool := &Tool{
-		Engine:     eng,
-		Type:       "news",
-		SearchFunc: eng.NewsSearch,
-	}
-	_, resp, err := tool.Handle(context.Background(), &mcp.CallToolRequest{}, Input{
-		Query:  "Federal Reserve",
-		Format: "json",
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	r := resp.(models.SearchResponse)
-	if r.Data.Metadata.Endpoint != "DuckDuckGo" {
-		t.Fatalf("endpoint %q", r.Data.Metadata.Endpoint)
+	tool := &Tool{Engine: eng, Type: "news", SearchFunc: eng.NewsSearch}
+	_, response, err := tool.Handle(context.Background(), nil, Input{Query: "Federal Reserve", Format: models.FormatJSON})
+	if err != nil || response.Endpoint != "DuckDuckGo" {
+		t.Fatalf("response=%+v err=%v", response, err)
 	}
 }

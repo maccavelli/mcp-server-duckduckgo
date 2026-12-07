@@ -8,14 +8,13 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/maccavelli/mcplib"
+	mcp "github.com/maccavelli/go-mcp-lib/mcp"
+	protocol "github.com/maccavelli/go-mcp-lib/protocol"
 
 	"github.com/maccavelli/mcp-server-duckduckgo/internal/engine"
 	"github.com/maccavelli/mcp-server-duckduckgo/internal/models"
 	"github.com/maccavelli/mcp-server-duckduckgo/internal/registry"
 	"github.com/maccavelli/mcp-server-duckduckgo/internal/util"
-
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 const searchTypeWeb = "web"
@@ -46,47 +45,48 @@ func (t *Tool) Name() string {
 // Input is the argument object for a search tool.
 type Input struct {
 	util.UniversalBaseInput
-	Query        string `json:"query" jsonschema:"The primary search query string to execute"`
-	MaxResults   int    `json:"max_results,omitempty" jsonschema:"The maximum number of search results to return. Default is 5."`
-	Format       string `json:"format,omitempty" jsonschema:"Output format: 'hybrid', 'json', or 'markdown'."`
-	FetchContent bool   `json:"fetch_content,omitempty" jsonschema:"When true, fetches the full page content for each result URL using the hardened HTTP client. Default is false."`
+	Query        string        `json:"query" jsonschema:"The primary search query string to execute"`
+	MaxResults   int           `json:"max_results,omitempty" jsonschema:"The maximum number of search results to return. Default is 5."`
+	Format       models.Format `json:"format,omitempty" jsonschema:"Output format: 'json', 'markdown', or 'structured'."`
+	FetchContent bool          `json:"fetch_content,omitempty" jsonschema:"When true, fetches the full page content for each result URL using the hardened HTTP client. Default is false."`
 }
 
 // Register adds the tool to the MCP server.
 func (t *Tool) Register(s *mcp.Server) {
-	mcplib.HardenedAddTool(s, &mcp.Tool{
+	if err := mcp.AddTool(s, &mcp.ToolRegistration{
 		Name:        t.Name(),
 		Title:       "Search " + t.Type,
 		Description: t.Desc,
 		InputSchema: util.MustSchema(util.SearchInputSchema[Input]()),
 		Annotations: util.OpenWorldAnnotations(),
-	}, t.Handle)
+	}, t.Handle); err != nil {
+		panic(err)
+	}
 }
 
 // Handle runs the search and returns the tool result.
-func (t *Tool) Handle(ctx context.Context, request *mcp.CallToolRequest, input Input) (*mcp.CallToolResult, any, error) {
+func (t *Tool) Handle(ctx context.Context, request *mcp.ToolRequest, input Input) (*protocol.CallToolResult, *models.SearchResponse, error) {
 	slog.Info("[BACKPLANE] [SearchTool] executing search action", "type", t.Type, "query", input.Query, "format", input.Format)
 	input.Query = strings.TrimSpace(input.Query)
 	if input.Query == "" {
-		res := &mcp.CallToolResult{}
-		res.SetError(fmt.Errorf("query must not be empty"))
-		return res, nil, nil
+		return nil, nil, fmt.Errorf("query must not be empty")
 	}
 	if input.MaxResults <= 0 {
 		input.MaxResults = 5
 	}
 	if input.Format == "" {
-		input.Format = os.Getenv("DDG_DEFAULT_FORMAT")
+		input.Format = models.Format(os.Getenv("DDG_DEFAULT_FORMAT"))
 		if input.Format == "" {
-			input.Format = "json"
+			input.Format = models.FormatJSON
 		}
+	}
+	if _, err := models.ParseFormat(string(input.Format)); err != nil {
+		return nil, nil, err
 	}
 
 	results, err := t.SearchFunc(ctx, input.Query, input.MaxResults)
 	if err != nil {
-		res := &mcp.CallToolResult{}
-		res.SetError(err)
-		return res, nil, nil
+		return nil, nil, err
 	}
 
 	// When fetch_content is enabled, fetch each result's page content concurrently.
@@ -94,30 +94,30 @@ func (t *Tool) Handle(ctx context.Context, request *mcp.CallToolRequest, input I
 		results = fetchResultContents(ctx, t.Engine, results)
 	}
 
-	response := models.SearchResponse{
-		Summary: fmt.Sprintf("Found %d %s results for '%s'", len(results), t.Type, input.Query),
+	if results == nil {
+		results = []models.SearchResult{}
 	}
-	response.Data.Type = t.Type
-	response.Data.Metadata = &models.SearchMetadata{
+	response := &models.SearchResponse{
+		Summary:    fmt.Sprintf("Found %d %s results for '%s'", len(results), t.Type, input.Query),
 		Query:      input.Query,
-		TotalCount: len(results),
 		SearchType: t.Type,
+		TotalCount: len(results),
+		Results:    results,
 	}
 	if t.Type == "news" {
-		response.Data.Metadata.Endpoint = "DuckDuckGo"
+		response.Endpoint = "DuckDuckGo"
 	}
-	response.Data.Results = results
 
 	switch input.Format {
-	case "markdown":
-		return &mcp.CallToolResult{
-			Content: []mcp.Content{&mcp.TextContent{Text: response.ToMarkdown()}},
-		}, nil, nil
-	case "hybrid":
-		response.ResultsMD = response.ToMarkdown()
-		return util.JSONTextResult(response)
-	default: // json
-		return util.JSONTextResult(response)
+	case models.FormatMarkdown:
+		return mcp.TextResult(response.ToMarkdown()), response, nil
+	case models.FormatStructured:
+		return &protocol.CallToolResult{ResultType: "complete", Content: []protocol.ContentBlock{}}, response, nil
+	case models.FormatJSON:
+		res, err := mcp.JSONResult(response)
+		return res, response, err
+	default:
+		return nil, nil, fmt.Errorf("unhandled format %q", input.Format)
 	}
 }
 
@@ -191,35 +191,29 @@ func (t *FetchURLTool) Name() string { return "fetch_url" }
 
 // Register adds fetch_url to the MCP server.
 func (t *FetchURLTool) Register(s *mcp.Server) {
-	mcplib.HardenedAddTool(s, &mcp.Tool{
+	if err := mcp.AddTool(s, &mcp.ToolRegistration{
 		Name:        t.Name(),
 		Title:       "Fetch URL",
 		Description: "[DIRECTIVE: Deep Content Retrieval] Fetches and extracts clean, readable text from an http or https URL using the hardened HTTP client with cookie persistence, UA rotation, and CAPTCHA detection. Use after search to read full page content. Other URL schemes are rejected. Keywords: fetch, read, extract, scrape, content, page, article, url",
 		InputSchema: util.MustSchema(util.FetchURLSchema[FetchURLInput]()),
 		Annotations: util.OpenWorldAnnotations(),
-	}, t.Handle)
+	}, t.Handle); err != nil {
+		panic(err)
+	}
 }
 
 // Handle fetches the URL and returns the tool result.
-func (t *FetchURLTool) Handle(ctx context.Context, request *mcp.CallToolRequest, input FetchURLInput) (*mcp.CallToolResult, any, error) {
+func (t *FetchURLTool) Handle(ctx context.Context, request *mcp.ToolRequest, input FetchURLInput) (*protocol.CallToolResult, any, error) {
 	slog.Info("[BACKPLANE] [FetchURL] fetching content", "url", input.URL)
 
 	if err := util.ValidateFetchURL(input.URL); err != nil {
-		res := &mcp.CallToolResult{}
-		res.SetError(err)
-		return res, nil, nil
+		return nil, nil, err
 	}
 
 	fetched, err := t.Engine.FetchContent(ctx, input.URL)
 	if err != nil {
-		res := &mcp.CallToolResult{}
-		res.SetError(err)
-		return res, nil, nil
+		return nil, nil, err
 	}
 
-	return &mcp.CallToolResult{
-		Content: []mcp.Content{&mcp.TextContent{
-			Text: fmt.Sprintf("# %s\n\nSource: %s\n\n%s", fetched.Title, fetched.URL, fetched.Content),
-		}},
-	}, nil, nil
+	return mcp.TextResult(fmt.Sprintf("# %s\n\nSource: %s\n\n%s", fetched.Title, fetched.URL, fetched.Content)), nil, nil
 }

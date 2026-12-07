@@ -3,10 +3,10 @@ package registry
 import (
 	"sync"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
+	mcp "github.com/maccavelli/go-mcp-lib/mcp"
 )
 
-// Tool defines the interface for an MCP tool compatible with the official SDK.
+// Tool defines an MCP tool compatible with the owned runtime.
 type Tool interface {
 	Name() string
 	Register(s *mcp.Server)

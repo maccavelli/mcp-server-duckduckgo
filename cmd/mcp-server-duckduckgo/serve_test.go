@@ -2,41 +2,44 @@ package main
 
 import (
 	"io"
+	"strings"
 	"testing"
 
-	"github.com/maccavelli/mcplib"
+	"github.com/maccavelli/go-mcp-lib/fleet/diagnostics"
 )
 
 type dummyReadCloser struct{}
 
-func (d *dummyReadCloser) Read(p []byte) (n int, err error) {
-	return 0, io.EOF
-}
-func (d *dummyReadCloser) Close() error {
-	return nil
-}
+func (d *dummyReadCloser) Read([]byte) (int, error) { return 0, io.EOF }
+func (d *dummyReadCloser) Close() error             { return nil }
 
 type dummyWriteCloser struct{}
 
-func (d *dummyWriteCloser) Write(p []byte) (n int, err error) {
-	return len(p), nil
-}
-func (d *dummyWriteCloser) Close() error {
-	return nil
-}
+func (d *dummyWriteCloser) Write(p []byte) (int, error) { return len(p), nil }
+func (d *dummyWriteCloser) Close() error                { return nil }
 
-func TestRun_Success(t *testing.T) {
-	ctx := t.Context()
-
-	lb := mcplib.NewLogBuffer()
-	reader := &dummyReadCloser{}
-	writer := &dummyWriteCloser{}
-
-	// Start run, but the reader will immediately EOF.
-	// mcpServer.Serve will return an error because it expects JSON-RPC payload or keeps waiting?
-	// If reader EOFs immediately, the stdio transport should shut down.
-	err := run(ctx, lb, reader, writer, "1.0")
+func TestRunSuccess(t *testing.T) {
+	buffer, err := diagnostics.NewBuffer(diagnostics.BufferOptions{})
 	if err != nil {
-		t.Logf("run returned error (expected due to EOF or closed): %v", err)
+		t.Fatal(err)
+	}
+	if err := run(t.Context(), buffer, &dummyReadCloser{}, &dummyWriteCloser{}, "1.0"); err != nil {
+		t.Logf("run returned error on closed input: %v", err)
+	}
+}
+
+func TestDefaultFormatEnvValidated(t *testing.T) {
+	for _, value := range []string{"hybrid", "", " ", "yaml"} {
+		t.Run(value, func(t *testing.T) {
+			t.Setenv("DDG_DEFAULT_FORMAT", value)
+			buffer, err := diagnostics.NewBuffer(diagnostics.BufferOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = run(t.Context(), buffer, &dummyReadCloser{}, &dummyWriteCloser{}, "1.0")
+			if err == nil || !strings.Contains(err.Error(), "DDG_DEFAULT_FORMAT") || !strings.Contains(err.Error(), "json, markdown, structured") {
+				t.Fatalf("error=%v", err)
+			}
+		})
 	}
 }

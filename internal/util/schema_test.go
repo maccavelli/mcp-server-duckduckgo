@@ -4,14 +4,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
+	mcp "github.com/maccavelli/go-mcp-lib/mcp"
+
+	"github.com/maccavelli/mcp-server-duckduckgo/internal/models"
 )
 
 func TestSearchInputSchemaContract(t *testing.T) {
 	type in struct {
-		Query      string `json:"query" jsonschema:"q"`
-		MaxResults int    `json:"max_results,omitempty" jsonschema:"m"`
-		Format     string `json:"format,omitempty" jsonschema:"f"`
+		Query      string        `json:"query" jsonschema:"q"`
+		MaxResults int           `json:"max_results,omitempty" jsonschema:"m"`
+		Format     models.Format `json:"format,omitempty" jsonschema:"f"`
 	}
 	s, err := SearchInputSchema[in]()
 	if err != nil {
@@ -55,30 +57,26 @@ func TestValidateFetchURL(t *testing.T) {
 	}
 }
 
-func TestJSONTextResult(t *testing.T) {
-	out := map[string]string{"k": "v"}
-	res, got, err := JSONTextResult(out)
+func TestLibraryJSONResult(t *testing.T) {
+	res, err := mcp.JSONResult(map[string]string{"k": "v"})
 	if err != nil {
 		t.Fatal(err)
-	}
-	if got == nil {
-		t.Fatal("out value dropped")
 	}
 	if len(res.Content) != 1 {
 		t.Fatalf("content %v", res.Content)
 	}
-	tc, ok := res.Content[0].(*mcp.TextContent)
-	if !ok || !strings.Contains(tc.Text, `"k"`) {
-		t.Fatal("text fallback missing payload")
+	text, err := res.Content[0].AsTextContent()
+	if err != nil || !strings.Contains(text.Text, `"k"`) {
+		t.Fatalf("text fallback=%v err=%v", text, err)
+	}
+	if _, ok := res.StructuredContent.Get(); !ok {
+		t.Fatal("structured content missing")
 	}
 }
 
-func TestJSONTextResultMarshalError(t *testing.T) {
-	res, out, err := JSONTextResult(make(chan int))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if out != nil || res == nil || !res.IsError {
-		t.Fatalf("expected tool error, got res=%+v out=%v", res, out)
+func TestLibraryJSONResultMarshalError(t *testing.T) {
+	res, err := mcp.JSONResult(make(chan int))
+	if err == nil || res != nil {
+		t.Fatalf("res=%v err=%v", res, err)
 	}
 }

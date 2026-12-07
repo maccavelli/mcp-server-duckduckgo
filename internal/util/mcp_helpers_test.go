@@ -1,30 +1,25 @@
 package util
 
 import (
-	"context"
 	"encoding/json"
 	"testing"
-
-	"github.com/maccavelli/mcplib"
-
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-func TestHardenedAddTool(t *testing.T) {
-	srv := mcp.NewServer(
-		&mcp.Implementation{Name: "test", Version: "1.0"},
-		&mcp.ServerOptions{},
-	)
-	tool := &mcp.Tool{}
-	json.Unmarshal([]byte(`{"name":"test_tool","inputSchema":{"type":"object","properties":{}}}`), tool)
-
-	handler := func(ctx context.Context, req *mcp.CallToolRequest, input struct{}) (*mcp.CallToolResult, any, error) {
-		return &mcp.CallToolResult{
-			Content: []mcp.Content{
-				&mcp.TextContent{Text: "success"},
-			},
-		}, nil, nil
+func TestUniversalBaseInput(t *testing.T) {
+	var input struct {
+		UniversalBaseInput
 	}
-
-	mcplib.HardenedAddTool(srv, tool, handler)
+	if err := json.Unmarshal([]byte(`{"session_id":"session-1"}`), &input); err != nil {
+		t.Fatal(err)
+	}
+	if input.Session() != "session-1" {
+		t.Fatalf("session=%q", input.Session())
+	}
+	body, err := json.Marshal(struct{ UniversalBaseInput }{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(body) != `{}` {
+		t.Fatalf("empty base input=%s", body)
+	}
 }

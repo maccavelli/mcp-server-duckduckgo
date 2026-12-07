@@ -33,7 +33,7 @@ Records for this repository. The numbering sequence is repository-wide.
 | [0014](decisions/0014-MADR-update-stale-dependency-pins.md) | MADR | Update the stale dependency pins to current compatible stable releases |
 | [0014](decisions/0014-PLAN-update-stale-dependency-pins.md) | PLAN | Implement the stale dependency pin update |
 | [0015](decisions/0015-MADR-make-format-authoritative-with-one-shared-result-shape.md) | MADR | Make `format` authoritative with one representation per format and one result shape for every search tool (accepted) |
-| [0015](decisions/0015-PLAN-make-format-authoritative-with-one-shared-result-shape.md) | PLAN | Implement the authoritative `format` and the shared result shape (proposed) |
+| [0015](decisions/0015-PLAN-make-format-authoritative-with-one-shared-result-shape.md) | PLAN | Implement the authoritative `format` and the shared result shape (in progress) |
 | [0016](decisions/0016-MADR-pin-input-validation-and-report-fetch-and-session-outcomes.md) | MADR | Pin input validation on every search tool and report fetch and session outcomes in the result (accepted) |
 | [0016](decisions/0016-PLAN-pin-input-validation-and-report-fetch-and-session-outcomes.md) | PLAN | Implement shared input validation and per-result fetch and session outcomes (proposed) |
 
@@ -55,7 +55,7 @@ Records for this repository. The numbering sequence is repository-wide.
 | know why playwright-go uses the mxschmitt module | [0004-MADR](decisions/0004-MADR-move-playwright-to-maintained-module.md) |
 | know why CI installs golangci-lint v2.15.0 | [0005-MADR](decisions/0005-MADR-pin-golangci-lint-v2.15.0.md) |
 | know why the agent workspace is in this repository | [0006-MADR](decisions/0006-MADR-scaffold-agent-workspace.md) |
-| know why the module declares `go 1.26.11` and `toolchain go1.27.4` | [0007-MADR](decisions/0007-MADR-move-toolchain-to-go-1-27-4-and-floor-to-1-26-11.md) |
+| know which record sets the current Go floor and why the earlier 1.26.11 floor changed | [0015-MADR](decisions/0015-MADR-make-format-authoritative-with-one-shared-result-shape.md), with [0007-MADR](decisions/0007-MADR-move-toolchain-to-go-1-27-4-and-floor-to-1-26-11.md) as history |
 | know why `update` and releases use go-selfupdate-lib v1.26.3 | [0008-MADR](decisions/0008-MADR-adopt-go-selfupdate-lib-v1.26.3.md) |
 | know why the root README is short and the procedures live in guides | [0009-MADR](decisions/0009-MADR-reorganize-the-documentation-tree.md) |
 | know why the tool schemas and cookie jar are being hardened | [0013-MADR](decisions/0013-MADR-harden-tool-schemas-and-repair-engine-defects.md) |

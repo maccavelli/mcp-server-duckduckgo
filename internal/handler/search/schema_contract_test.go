@@ -4,67 +4,93 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"reflect"
 	"strings"
 	"testing"
 
-	"github.com/maccavelli/mcp-server-duckduckgo/internal/engine"
-	"github.com/maccavelli/mcp-server-duckduckgo/internal/models"
+	mcp "github.com/maccavelli/go-mcp-lib/mcp"
+	protocol "github.com/maccavelli/go-mcp-lib/protocol"
+	"github.com/maccavelli/go-mcp-lib/transport"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/maccavelli/mcp-server-duckduckgo/internal/engine"
+	"github.com/maccavelli/mcp-server-duckduckgo/internal/mcpserver"
+	"github.com/maccavelli/mcp-server-duckduckgo/internal/models"
 )
 
-// listToolEntry registers one tool on a real server and returns the
-// tools/list entry a client sees.
-func listToolEntry(t *testing.T, register func(*mcp.Server), name string) *mcp.Tool {
+func newWireClient(t *testing.T, register func(*mcp.Server)) *mcp.ClientSession {
+	return newWireClientWithOrchestrator(t, register)
+}
+
+func newWireClientWithOrchestrator(t *testing.T, register func(*mcp.Server)) *mcp.ClientSession {
 	t.Helper()
-	srv := mcp.NewServer(&mcp.Implementation{Name: "schema-test", Version: "0"}, nil)
-	register(srv)
-	ct, st := mcp.NewInMemoryTransports()
-	ctx := context.Background()
-	ss, err := srv.Connect(ctx, st, nil)
+	server, err := mcpserver.New("wire-test", "1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { ss.Close() })
-	cli := mcp.NewClient(&mcp.Implementation{Name: "schema-client", Version: "0"}, nil)
-	cs, err := cli.Connect(ctx, ct, nil)
+	register(server)
+	serverEnd, clientEnd := transport.InMemory()
+	type connected struct {
+		session *mcp.ServerSession
+		err     error
+	}
+	ready := make(chan connected, 1)
+	go func() {
+		session, err := server.Connect(context.Background(), serverEnd)
+		ready <- connected{session, err}
+	}()
+	client, err := mcp.NewClient(&mcp.ClientOptions{Implementation: &protocol.Implementation{Name: "wire-client", Version: "1"}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { cs.Close() })
-	tl, err := cs.ListTools(ctx, nil)
+	clientSession, err := client.Connect(t.Context(), clientEnd)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, tool := range tl.Tools {
+	connectedServer := <-ready
+	if connectedServer.err != nil {
+		t.Fatal(connectedServer.err)
+	}
+	t.Cleanup(func() {
+		_ = clientSession.Close()
+		_ = connectedServer.session.Close()
+	})
+	return clientSession
+}
+
+func listToolEntry(t *testing.T, register func(*mcp.Server), name string) *protocol.Tool {
+	t.Helper()
+	client := newWireClient(t, register)
+	tools, err := client.ListTools(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range tools.Tools {
 		if tool.Name == name {
-			return tool
+			return &tool
 		}
 	}
 	t.Fatalf("tool %s not listed", name)
 	return nil
 }
 
-func schemaProp(t *testing.T, tool *mcp.Tool, prop string) map[string]any {
+func schemaProp(t *testing.T, tool *protocol.Tool, prop string) map[string]any {
 	t.Helper()
-	b, err := json.Marshal(tool.InputSchema)
+	body, err := json.Marshal(tool.InputSchema)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var schema map[string]any
-	if err := json.Unmarshal(b, &schema); err != nil {
+	if err := json.Unmarshal(body, &schema); err != nil {
 		t.Fatal(err)
 	}
 	props, ok := schema["properties"].(map[string]any)
 	if !ok {
-		t.Fatalf("no properties in schema: %s", b)
+		t.Fatalf("no properties in schema: %s", body)
 	}
-	p, ok := props[prop].(map[string]any)
+	property, ok := props[prop].(map[string]any)
 	if !ok {
-		t.Fatalf("no property %q in schema: %s", prop, b)
+		t.Fatalf("no property %q in schema: %s", prop, body)
 	}
-	return p
+	return property
 }
 
 func TestSearchToolSchemaContract(t *testing.T) {
@@ -73,117 +99,96 @@ func TestSearchToolSchemaContract(t *testing.T) {
 		t.Run(typ, func(t *testing.T) {
 			tool := &Tool{Engine: eng, Type: typ, SearchFunc: eng.WebSearch, Desc: "probe " + typ}
 			entry := listToolEntry(t, tool.Register, "search_"+typ)
-
 			format := schemaProp(t, entry, "format")
 			enum, ok := format["enum"].([]any)
 			if !ok || len(enum) != 3 {
 				t.Fatalf("format enum missing or wrong: %v", format["enum"])
 			}
-			want := map[string]bool{"hybrid": true, "json": true, "markdown": true}
-			for _, v := range enum {
-				s, _ := v.(string)
-				if !want[s] {
-					t.Fatalf("unexpected enum value %v", v)
+			want := map[string]bool{"json": true, "markdown": true, "structured": true}
+			for _, value := range enum {
+				if text, _ := value.(string); !want[text] {
+					t.Fatalf("unexpected enum value %v", value)
 				}
 			}
 			if strings.Contains(format["description"].(string), ",enum=") {
-				t.Fatalf("description still carries the inert tag suffix: %v", format["description"])
+				t.Fatalf("description carries an inert suffix: %v", format["description"])
 			}
-
-			mr := schemaProp(t, entry, "max_results")
-			if mr["minimum"] != float64(1) || mr["maximum"] != float64(50) {
-				t.Fatalf("max_results bounds: min=%v max=%v", mr["minimum"], mr["maximum"])
+			maxResults := schemaProp(t, entry, "max_results")
+			if maxResults["minimum"] != float64(1) || maxResults["maximum"] != float64(50) || maxResults["default"] != float64(5) {
+				t.Fatalf("max_results=%v", maxResults)
 			}
-			if mr["default"] != float64(5) {
-				t.Fatalf("max_results default: %v", mr["default"])
+			if schemaProp(t, entry, "query")["minLength"] != float64(1) {
+				t.Fatal("query minLength missing")
 			}
-
-			q := schemaProp(t, entry, "query")
-			if q["minLength"] != float64(1) {
-				t.Fatalf("query minLength: %v", q["minLength"])
-			}
-
-			if entry.Title == "" {
-				t.Fatal("Title not set")
-			}
-			if entry.Annotations == nil || !entry.Annotations.ReadOnlyHint {
-				t.Fatal("ReadOnlyHint not set true")
-			}
-			if entry.Annotations.OpenWorldHint == nil || !*entry.Annotations.OpenWorldHint {
-				t.Fatal("OpenWorldHint not set true")
+			if entry.Title == "" || entry.Annotations == nil || !entry.Annotations.ReadOnlyHint || entry.Annotations.OpenWorldHint == nil || !*entry.Annotations.OpenWorldHint {
+				t.Fatal("title or annotations not set")
 			}
 		})
 	}
 }
 
 func TestFetchURLToolSchemaContract(t *testing.T) {
-	tool := &FetchURLTool{Engine: &mockEngine{}}
-	entry := listToolEntry(t, tool.Register, "fetch_url")
-	u := schemaProp(t, entry, "url")
-	if u["minLength"] != float64(1) {
-		t.Fatalf("url minLength: %v", u["minLength"])
+	entry := listToolEntry(t, (&FetchURLTool{Engine: &mockEngine{}}).Register, "fetch_url")
+	if schemaProp(t, entry, "url")["minLength"] != float64(1) {
+		t.Fatal("url minLength missing")
 	}
 	if entry.Title == "" || entry.Annotations == nil || !entry.Annotations.ReadOnlyHint {
-		t.Fatal("fetch_url Title/ReadOnlyHint not set")
+		t.Fatal("fetch_url title/annotations not set")
 	}
 }
 
-// callOverWire runs one tool call through a real client/server pair.
-func callOverWire(t *testing.T, register func(*mcp.Server), name string, args map[string]any) *mcp.CallToolResult {
+func callOverWire(t *testing.T, register func(*mcp.Server), name string, args map[string]any) *protocol.CallToolResult {
 	t.Helper()
-	srv := mcp.NewServer(&mcp.Implementation{Name: "wire-test", Version: "0"}, nil)
-	register(srv)
-	ct, st := mcp.NewInMemoryTransports()
-	ctx := context.Background()
-	ss, err := srv.Connect(ctx, st, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { ss.Close() })
-	cli := mcp.NewClient(&mcp.Implementation{Name: "wire-client", Version: "0"}, nil)
-	cs, err := cli.Connect(ctx, ct, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { cs.Close() })
-	res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: args})
+	client := newWireClient(t, register)
+	res, err := client.CallTool(t.Context(), name, args)
 	if err != nil {
 		t.Fatalf("call error: %v", err)
 	}
 	return res
 }
 
+func resultIsError(res *protocol.CallToolResult) bool {
+	value, _ := res.IsError.Get()
+	return value
+}
+
+func resultText(res *protocol.CallToolResult) string {
+	if res == nil {
+		return ""
+	}
+	var parts []string
+	for _, block := range res.Content {
+		if text, err := block.AsTextContent(); err == nil {
+			parts = append(parts, text.Text)
+		}
+	}
+	return strings.Join(parts, "\n")
+}
+
 func TestWireInvalidFormatRejected(t *testing.T) {
 	tool := &Tool{Engine: &mockEngine{}, Type: "web", SearchFunc: (&mockEngine{}).WebSearch}
 	res := callOverWire(t, tool.Register, "search_web", map[string]any{"query": "golang", "format": "yaml"})
-	if !res.IsError {
-		t.Fatal("format=yaml accepted; expected a tool error")
-	}
-	tc, ok := res.Content[0].(*mcp.TextContent)
-	if !ok || !strings.Contains(tc.Text, "enum") {
-		t.Fatalf("error does not name the enum: %+v", res.Content)
+	if !resultIsError(res) || !strings.Contains(resultText(res), "enum") {
+		t.Fatalf("format error=%q", resultText(res))
 	}
 }
 
 func TestWireMaxResultsBounds(t *testing.T) {
 	tool := &Tool{Engine: &mockEngine{}, Type: "web", SearchFunc: (&mockEngine{}).WebSearch}
-	res := callOverWire(t, tool.Register, "search_web", map[string]any{"query": "golang", "max_results": 51})
-	if !res.IsError {
-		t.Fatal("max_results=51 accepted; expected a tool error")
-	}
-	res = callOverWire(t, tool.Register, "search_web", map[string]any{"query": "golang", "max_results": 0})
-	if !res.IsError {
-		t.Fatal("max_results=0 accepted; expected a tool error (minimum 1)")
+	for _, bound := range []int{0, 51} {
+		res := callOverWire(t, tool.Register, "search_web", map[string]any{"query": "golang", "max_results": bound})
+		if !resultIsError(res) {
+			t.Fatalf("max_results=%d accepted", bound)
+		}
 	}
 }
 
-// countingSearchEngine records the maxResults the handler passes down.
 type countingSearchEngine struct {
 	mockEngine
 	gotMax int
 }
 
-func (e *countingSearchEngine) WebSearch(ctx context.Context, query string, maxResults int) ([]models.SearchResult, error) {
+func (e *countingSearchEngine) WebSearch(_ context.Context, _ string, maxResults int) ([]models.SearchResult, error) {
 	e.gotMax = maxResults
 	return []models.SearchResult{{Title: "T", URL: "https://example.com"}}, nil
 }
@@ -192,63 +197,40 @@ func TestWireDefaultMaxResults(t *testing.T) {
 	eng := &countingSearchEngine{}
 	tool := &Tool{Engine: eng, Type: "web", SearchFunc: eng.WebSearch}
 	res := callOverWire(t, tool.Register, "search_web", map[string]any{"query": "golang"})
-	if res.IsError {
-		t.Fatalf("omitted max_results errored: %+v", res.Content)
-	}
-	if eng.gotMax != 5 {
-		t.Fatalf("engine received maxResults=%d, want 5 (schema default)", eng.gotMax)
+	if resultIsError(res) || eng.gotMax != 5 {
+		t.Fatalf("default max results: got=%d error=%q", eng.gotMax, resultText(res))
 	}
 }
 
 func TestWireJSONContentFallback(t *testing.T) {
 	tool := &Tool{Engine: &mockEngine{}, Type: "web", SearchFunc: (&mockEngine{}).WebSearch}
-	for _, format := range []string{"json", "hybrid"} {
-		t.Run(format, func(t *testing.T) {
-			res := callOverWire(t, tool.Register, "search_web", map[string]any{"query": "golang", "format": format})
-			if res.IsError {
-				t.Fatalf("unexpected error: %+v", res.Content)
-			}
-			if len(res.Content) == 0 {
-				t.Fatal("content empty; text-only clients see nothing")
-			}
-			tc, ok := res.Content[0].(*mcp.TextContent)
-			if !ok || tc.Text == "" {
-				t.Fatalf("content[0] not text: %+v", res.Content[0])
-			}
-			var fromText, fromStructured any
-			if err := json.Unmarshal([]byte(tc.Text), &fromText); err != nil {
-				t.Fatalf("content text is not JSON: %v", err)
-			}
-			b, err := json.Marshal(res.StructuredContent)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if err := json.Unmarshal(b, &fromStructured); err != nil {
-				t.Fatal(err)
-			}
-			if !reflect.DeepEqual(fromText, fromStructured) {
-				t.Fatalf("text fallback differs from structuredContent:\n%s\nvs\n%s", tc.Text, b)
-			}
-		})
+	res := callOverWire(t, tool.Register, "search_web", map[string]any{"query": "golang", "format": "json"})
+	if resultIsError(res) || resultText(res) == "" {
+		t.Fatalf("json fallback=%q", resultText(res))
 	}
-}
-
-func TestWireEmptyQueryRejected(t *testing.T) {
-	tool := &Tool{Engine: &mockEngine{}, Type: "web", SearchFunc: (&mockEngine{}).WebSearch}
-	res := callOverWire(t, tool.Register, "search_web", map[string]any{"query": ""})
-	if !res.IsError {
-		t.Fatal("empty query accepted; expected a tool error")
+	raw, ok := res.StructuredContent.Get()
+	if !ok {
+		t.Fatal("structuredContent absent")
+	}
+	var fromText, fromStructured any
+	if err := json.Unmarshal([]byte(resultText(res)), &fromText); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &fromStructured); err != nil {
+		t.Fatal(err)
+	}
+	left, _ := json.Marshal(fromText)
+	right, _ := json.Marshal(fromStructured)
+	if string(left) != string(right) {
+		t.Fatalf("text=%s structured=%s", left, right)
 	}
 }
 
 func TestHandleWhitespaceQueryRejected(t *testing.T) {
 	tool := &Tool{Engine: &mockEngine{}, Type: "web", SearchFunc: (&mockEngine{}).WebSearch}
-	res, _, err := tool.Handle(context.Background(), nil, Input{Query: "   "})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if res == nil || !res.IsError {
-		t.Fatal("whitespace-only query accepted; expected a tool error")
+	res, out, err := tool.Handle(context.Background(), nil, Input{Query: "   "})
+	if err == nil || res != nil || out != nil {
+		t.Fatalf("res=%v out=%v err=%v", res, out, err)
 	}
 }
 
@@ -256,36 +238,23 @@ func TestHandleFormatEnvPrecedence(t *testing.T) {
 	t.Setenv("DDG_DEFAULT_FORMAT", "markdown")
 	tool := &Tool{Engine: &mockEngine{}, Type: "web", SearchFunc: (&mockEngine{}).WebSearch}
 	res, out, err := tool.Handle(context.Background(), nil, Input{Query: "golang"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if out != nil {
-		t.Fatal("markdown format should return text only, no structured output")
-	}
-	tc, ok := res.Content[0].(*mcp.TextContent)
-	if !ok || !strings.Contains(tc.Text, "Search Results") {
-		t.Fatalf("env default not honoured: %+v", res.Content)
+	if err != nil || out == nil || !strings.Contains(resultText(res), "Search Results") {
+		t.Fatalf("res=%q out=%v err=%v", resultText(res), out, err)
 	}
 }
 
 func TestFetchURLSchemeRejected(t *testing.T) {
 	tool := &FetchURLTool{Engine: &failIfCalledEngine{}}
-	for _, u := range []string{"file:///etc/passwd", "ftp://example.com/x", "notaurl", "gopher://example.com"} {
-		t.Run(u, func(t *testing.T) {
-			res, _, err := tool.Handle(context.Background(), nil, FetchURLInput{URL: u})
-			if err != nil {
-				t.Fatal(err)
-			}
-			if res == nil || !res.IsError {
-				t.Fatalf("scheme accepted for %q", u)
-			}
-		})
+	for _, rawURL := range []string{"file:///etc/passwd", "ftp://example.com/x", "notaurl", "gopher://example.com"} {
+		res, _, err := tool.Handle(context.Background(), nil, FetchURLInput{URL: rawURL})
+		if err == nil || res != nil {
+			t.Fatalf("scheme %q: res=%v err=%v", rawURL, res, err)
+		}
 	}
 }
 
-// failIfCalledEngine fails the test if the engine is reached at all.
 type failIfCalledEngine struct{ mockEngine }
 
-func (e *failIfCalledEngine) FetchContent(ctx context.Context, rawURL string) (*engine.FetchedContent, error) {
+func (e *failIfCalledEngine) FetchContent(context.Context, string) (*engine.FetchedContent, error) {
 	return nil, errors.New("engine reached; scheme validation should have rejected the URL first")
 }

@@ -128,3 +128,10 @@ Phase 3, exit statuses taken before any filter:
 The same lint run on a scratch copy of HEAD under go1.27.4 also gave `0 issues.`, so no finding is new with v2.15.0 and none appears only at the floor. golangci-lint v2.15.0 was not in the module cache, so the module proxy served that one download. The two tests that ran through `run-heavy` waited about 34 and 14 minutes in the queue and ran for seconds.
 
 No deviation. Nothing is committed.
+
+### 2026-12-06 - Superseded floor
+
+The `go 1.26.11` result above is historical. The owner-approved migration in
+[0015-PLAN-make-format-authoritative-with-one-shared-result-shape.md](0015-PLAN-make-format-authoritative-with-one-shared-result-shape.md)
+R25 raises the floor to `go 1.27.0` and `MOD_VERSION := 1.27.0` because the
+published go-mcp-lib modules require it. `toolchain go1.27.4` is unchanged.

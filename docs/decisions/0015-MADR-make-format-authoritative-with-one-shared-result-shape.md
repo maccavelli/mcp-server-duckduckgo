@@ -61,7 +61,9 @@ so every handler line the issue cites is unchanged.
   behaviour (FA01, FA28), injects no text for a structured-only result (FA06),
   omits `structuredContent` on `isError` (FA27) and moves the orchestrator
   signal into `_meta` (FA17). The design below is written against that shared
-  API so the later dependency change does not reshape it.
+  API so the later dependency change does not reshape it. Both published
+  `v0.1.0` module manifests declare `go 1.27.0`; R25 records the resulting
+  floor change.
 
 ### Shared presentation contract (identical in both repositories)
 
@@ -234,6 +236,8 @@ meant. The issue's criterion "hybrid ≤ json + a small constant" is carried by
 | R22 | orchestrated `structured` output | decided 2026-12-07, decision-maker: owner — raw `content` is empty in standalone and orchestrated modes; telemetry uses result metadata, never content | `TestStructuredEmptyWhenOrchestrated` | append a signal text block |
 | R23 | explicit empty, null, wrong-typed or whitespace format input | decided 2026-12-07 — rejected as a tool error naming the allowed values; omitted remains R5 | `TestMalformedFormatRejected` | accept an empty string |
 | R24 | recovered handler panic | decided 2026-12-07 — sanitized `isError`, no structured output, subsequent calls continue | `TestRecoveredPanicHasNoStructuredContent` | propagate the panic value |
+| R25 | published go-mcp-lib pilot on the declared Go floor | decided 2026-12-06, decision-maker: owner — use `go-mcp-lib v0.1.0` and `fleet/v0.1.0` without a local replace; both declare `go 1.27.0`, so this module's floor and `MOD_VERSION` become `1.27.0`, superseding 0007's `1.26.11` floor | `go list -m all`, `go mod tidy -diff`, `go.mod` and `Makefile` assertions | restore `go 1.26.11` while retaining either dependency |
+| R26 | Windows lock setup or release fails | decided 2026-12-07, decision-maker: owner — check open, lock, close, truncate, write and unlock errors; failed setup closes the file; release always closes and clears `globalLock`; use the cleaned caller-supplied lock path with owner-only permissions, matching non-Windows behavior | `TestWindowsLockErrors`, existing `TestTryLock`; Windows `go test ./internal/lifecycle` and pre-add lint | discard any error or leave `globalLock` pointing at a closed file |
 
 ### Confirmation
 
@@ -314,3 +318,16 @@ mcp-server-magictools. Related records: mcp-server-magictools
 (stale schemas), and
 `docs/decisions/0033-MADR-standardize-the-sub-server-contract-on-declared-schemas-from-go-types.md`
 (fleet standard).
+
+### Amendment 2026-12-06 — execute Phase 1 on the published migration
+
+The owner approved this PLAN's Phase 1 and authorized its commit and push to
+`main`: "both recommended options. both plans approved both madr accepted.
+approved to commit and push to main this session". R25 resolves the migration
+prerequisite: the local and published module manifests require Go 1.27.0. The
+old Phase 1 gate that asserted no go-mcp-lib dependency contradicted the
+approved pilot and is replaced by a positive version and floor gate. R1–R19
+and R22–R25 are pinned by Phase 1's red-first tests and plants; the shared
+assertion, wire-byte measurements, golden fixtures and Phase 3 suite remain in
+their existing phases. R26, added on 2026-12-07, includes the Windows lock
+repairs required by the selected Windows pre-add run.

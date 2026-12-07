@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-07
+status: in-progress
+date: 2026-12-06
 associated-madr: "0015-MADR-make-format-authoritative-with-one-shared-result-shape.md"
 ---
 
@@ -13,7 +13,7 @@ Associated MADR: [0015-MADR-make-format-authoritative-with-one-shared-result-sha
 All five search tools register one typed result (`models.SearchResponse`) that
 declares an `outputSchema`. `format` is a typed enum whose values each produce
 one representation per view, and no rendering travels inside
-`structuredContent`. Every decided row (R1–R19 and R22–R24) has a test. New assertions are seen failing first; preserved behavior is recorded as baseline-green and then fails on its plant.
+`structuredContent`. Every decided row (R1–R19 and R22–R26) has a test. New assertions are seen failing first; preserved behavior is recorded as baseline-green and then fails on its plant.
 
 ## Scope
 
@@ -24,7 +24,7 @@ the equivalent under `internal/registry`) that walks every registered search
 tool, `testdata/result_shape.golden`, `docs/guides/mcp-tools.md`,
 `docs/architecture.md`, `docs/README.md`.
 
-Out: input-validation and fetch-outcome rows (0016), except format states decided by R23, and any magictools file. The approved pilot migration is in scope: `go-mcp-lib` `v0.1.0`, `fleet/v0.1.0`, and the startup and test files required by R6 and R22–R24.
+Out: input-validation and fetch-outcome rows (0016), except format states decided by R23, and any magictools file. The approved pilot migration is in scope: `go-mcp-lib` `v0.1.0`, `fleet/v0.1.0`, and the startup, registration and test files required by R6 and R22–R25. `go.mod`, `go.sum`, `Makefile:1`, `internal/registry`, `internal/handler/system`, `internal/util/mcp_helpers.go`, and the affected `cmd/mcp-server-duckduckgo` files are included only as needed for that migration. The dated supersession notes in the 0007 pair are included. The owner's 2026-12-07 option 1 ruling also includes `internal/lifecycle/lock_windows.go` and its Windows test for R26's five pre-existing lint findings. Phase 1 does not rewrite the format guide, architecture or golden fixtures, which remain in Phases 2 and 3.
 
 ## Grounding Reference
 
@@ -51,19 +51,22 @@ deviation:
 
 * The MADR is `accepted` (2026-12-05). The owner ruled SC, DDG-1, DDG-2 and
   SEQ as recommended; the phases below implement those rulings (R17–R19, R21).
-* The owner approves this PLAN. It stays `proposed` until then.
+* The owner approved this PLAN's Phase 1 on 2026-12-06 and authorized its commit and push to `main` in this session.
 * ~~SEQ: build on go-sdk v1.8.0 and mcplib v1.6.0 only.~~ Superseded 2026-12-07: use published `go-mcp-lib` `v0.1.0` and `fleet/v0.1.0`, without a local replace.
-* Unit tests green at HEAD: `go test ./internal/handler/... ./internal/util
-  ./internal/models` passed on 2026-12-05 (five packages `ok`).
-* No new dependency. `jsonschema-go` is already a direct requirement.
+* R25: both published modules declare Go 1.27.0; this module's floor and `MOD_VERSION` rise from 1.26.11 to 1.27.0, with `toolchain go1.27.4` unchanged. This supersedes the 0007 floor through the approved 0015 amendment. R26's Windows lock error handling is included by the owner's 2026-12-07 option 1 ruling.
+* Unit tests green at HEAD `572be1f`: `go test ./internal/handler/search ./internal/handler/media ./internal/util ./internal/models` passed on 2026-12-06 (four packages `ok`).
+* No unapproved dependency. `jsonschema-go` is already direct; only the two named go-mcp-lib modules are added, replacing `mcplib` when its last import is removed.
 
 ## Phase 1 — typed result and format type (red first)
 
 1. Re-ground the lines above.
-2. On a scratch clone at HEAD, write the R1–R16 tests and run them, then record
-   each failure below. Expected red: R1 passes today (the existing JSON shape);
-   R2, R3, R4, R6, R7, R8, R9, R10, R11, R13, R14, R15 and R16 fail. Copy the
-   tests into the tree only after the red run is recorded.
+2. On a scratch clone at HEAD, write Phase 1's allocated R1–R8 and R12–R16
+   tests and run them, then record each failure below. R9–R11 are allocated to
+   Phase 2's shared registry, golden and wire-byte tests. R22–R24 run through
+   the production server constructor; R25's old-floor plant is read-only.
+   Expected red at HEAD: the shared shape, typed output, structured content,
+   removed format, startup validation and Go-error behavior. Copy the tests
+   into the tree only after the red run is recorded.
 3. `models`: replace `SearchResponse`/`SearchResponse20`/`MediaResult20` with
    one flat `SearchResponse` and one `SearchResult` per the MADR's shape. Add the
    `Format` string type with the constants `FormatJSON`, `FormatMarkdown` and
@@ -72,16 +75,20 @@ deviation:
 4. `util`: derive the enum through `jsonschema.ForOptions{TypeSchemas:
    {reflect.TypeFor[models.Format](): {Type: "string", Enum: FormatValues()…}}}`;
    delete the literal list at `schema.go:27-29`. Delete `JSONTextResult`.
-5. Handlers: the signature becomes `(…) (*mcp.CallToolResult,
-   *models.SearchResponse, error)`. Errors return a Go `error` (R16). The
-   switch: `json` → `Content` holds the compact JSON; `markdown` → `Content`
-   holds the rendering; `structured` → `Content: []mcp.Content{}`. Every branch
-   returns the result as `Out`. `results` is never nil (R15).
+5. Handlers: the signature becomes `(…) (*protocol.CallToolResult,
+   *models.SearchResponse, error)` using go-mcp-lib. Errors return a Go
+   `error` (R16). The switch: `json` → `Content` holds the compact JSON;
+   `markdown` → `Content` holds the rendering; `structured` → `Content` is an
+   explicit empty slice. Every branch returns the result as `Out`. `results`
+   is never nil (R15). `internal/mcpserver` supplies the production constructor
+   used by startup and orchestration/panic tests.
 6. Validate `DDG_DEFAULT_FORMAT` once at start-up against `FormatValues()` and
    fail start with an error naming it (R6).
-7. R21 gate: `go list -m all` shows `github.com/modelcontextprotocol/go-sdk
-   v1.8.0` and no `go-mcp-lib` module.
-8. Exit criterion: allocated R1–R19 and R22–R24 checks green; plants caught; `make pre-add-check FILES="…"` passes. Engine production files stay untouched; the existing engine test is migrated with the model change.
+7. R25 gate: `go list -m all` shows `github.com/maccavelli/go-mcp-lib v0.1.0`,
+   `github.com/maccavelli/go-mcp-lib/fleet v0.1.0` and no `mcplib` module; there
+   is no local `replace`. `go.mod` says `go 1.27.0` and `toolchain go1.27.4`,
+   and `Makefile:1` says `MOD_VERSION := 1.27.0`.
+8. Exit criterion: allocated R1–R19 and R22–R26 checks green; plants caught; `make pre-add-check FILES="…"` passes. Engine production files stay untouched; the existing engine test is migrated with the model change. R26's Windows tests and lint run through `run-on-host --need windows`; the pre-existing findings are not suppressed.
 
 ## Phase 2 — the shared assertion, bytes and golden
 
@@ -129,15 +136,132 @@ exists before and after, so either repository can roll back alone.
 
 ## Completion Criteria
 
-1. R1–R19 and R22–R24 each map to a green test or gate, with new assertions seen red and preserved behavior pinned by plants.
+1. R1–R19 and R22–R26 each map to a green test or gate, with new assertions seen red and preserved behavior pinned by plants.
 2. R20 stays referenced to magictools 0030 P9.
 3. `docs/guides/mcp-tools.md` documents the contract; `docs/README.md` lists this pair.
 4. This PLAN moves to `complete` only when every criterion above is met.
 
 ## Execution Record
 
-Not started. The MADR was accepted on 2026-12-05; this PLAN awaits the owner's approval.
+Not started. The MADR was accepted on 2026-12-05.
 
 ### 2026-12-07 — readiness amendments
 
 The owner approved the assessed migration recommendation and the record amendments. This PLAN now includes the published-tag pilot and R22–R24. No source implementation has started.
+
+### 2026-12-06 — Phase 1 execution approved and migration gate corrected
+
+The owner approved Phase 1 execution and authorized commit and push to `main`
+in this session. R25 records the published modules' Go 1.27.0 floor. The
+prerequisite and Phase 1 gate now require the two published modules instead
+of contradicting them; Phase 1 remains `in-progress` until its execution
+evidence is complete. Phase 2's shared assertions, byte measurements and
+golden fixtures and Phase 3's documentation and full-suite gates remain open.
+
+### 2026-12-06 — Phase 1 pass 1, implementation and evidence
+
+Re-grounding started at clean `572be1f`. The baseline command `go test
+./internal/handler/search ./internal/handler/media ./internal/util
+./internal/models` exited 0. On scratch clone `572be1f`, the red command
+`go test -count=1 -run 'Phase1' ./internal/handler/search
+./internal/handler/media` exited 1. It showed the old nested `data` shape, nil
+Markdown output, non-empty structured content, no `outputSchema`, accepted
+`hybrid`, an error result instead of a Go error, the old media shape and a
+duplicate video URL. The red fixture's unsafe media assertion was corrected
+in the scratch clone and rerun; the final red run failed normally rather than
+panicking the test binary.
+
+Phase 1 uses `go-mcp-lib v0.1.0` and `fleet/v0.1.0` with no local replace.
+`go.mod` and `Makefile` declare the R25 Go 1.27.0 floor; `toolchain go1.27.4`
+remains. `mcplib` is absent after `go mod tidy`. The model is flat, all five
+handlers share typed output, the three formats return their decided content,
+and `internal/mcpserver` is the production constructor used by the
+orchestration and panic tests. Startup rejects invalid `DDG_DEFAULT_FORMAT`.
+Engine production files were not changed; only the model-dependent engine
+test was migrated.
+
+The plant harness copied the working tree to scratch and restored every source
+after each case. Its first run had a reporting bug (`stderr=STDOUT` leaves
+`result.stderr` nil), so none of that run counted. The second run caught the
+listed defects except for one compile-only R5 plant, an over-specific R22
+expected string, and read-only permissions on the copied R24 dependency. The
+corrected harness run reported `all plants caught`, exit 0:
+
+| Rows | Deliberate defect and observed catch |
+| :--- | :--- |
+| R1 | Drop the JSON text; `TestFormatJSONShape` got unexpected end of JSON input |
+| R2 | Return nil Markdown `Out`; `TestFormatMarkdownShape` saw nil output |
+| R3 | Inject structured text; standalone and orchestrated structured tests failed |
+| R4, R13 | Add `hybrid` without a handler case; wire rejection and every-format tests failed |
+| R5 | Read a different environment variable; format precedence failed behaviorally |
+| R6 | Ignore an invalid default; startup returned nil error |
+| R7 | Erase the search handler's concrete output type; no `outputSchema` was declared |
+| R8 | Restore `results_md`; `TestNoRenderingInStructuredContent` caught it |
+| R12 | Restore the old enum; the schema contract caught `hybrid` |
+| R14 | Copy video URL to media URL; the duplicate was caught |
+| R15 | Remove nil-result normalization; the empty-array assertion failed |
+| R16 | Return an error result instead of Go error; the direct error contract failed |
+| R22 | Disable production middleware; the orchestrator metadata signal disappeared |
+| R24 | Propagate the panic in a scratch copy of the pinned library; the secret payload appeared in the client result |
+| R25 | Restore Go 1.26.11; `go list -mod=readonly -m all` rejected the floor |
+
+R24's dependency copy and `replace` existed only in scratch; the real tree has
+no local replacement and the module cache was not edited. R9–R11 remain in
+Phase 2, not silently claimed here.
+
+Real-tree focused tests passed for search, media, system, models, util,
+registry and `cmd/mcp-server-duckduckgo`. The full engine package passed in
+19.197s after one earlier run failed `TestVQDRetryClosesEveryBody` with two
+closed bodies instead of three. That failure also reproduced at unchanged
+HEAD, so it is pre-existing and flaky; the isolated changed-tree and Windows
+reruns passed. It is not hidden or counted as a fix.
+
+`make fmt-check`, focused vet, `make lint` (0 issues), `make check-records`,
+and `make markdownlint` (54 files, 0 issues) passed. The queued Windows
+`run-on-host --need any -- make pre-add-check` run exited 2: unchanged
+`internal/lifecycle/lock_windows.go` has four errcheck findings at its Close,
+Truncate, WriteString and UnlockFileEx calls and one G304 finding at OpenFile.
+The pre-add engine output was truncated before its failing test name; a direct
+verbose rerun of `./internal/engine` on that same remote scratch tree passed
+in 18.523s. The commit gate remains red. No Phase 1 commit or push has been
+made; Phases 2 and 3 remain open.
+
+Docs rows: the 0015 pair, the dated 0007 supersession notes and the docs index
+are updated for Phase 1. `docs/guides/mcp-tools.md` and `docs/architecture.md`
+still describe the pre-migration behavior and remain assigned to Phase 3;
+Phase 2's golden fixture and shared registry/byte tests remain open.
+
+### 2026-12-07 — R26 deviation approved and Windows gate repaired
+
+The owner selected option 1, adding the pre-existing Windows lifecycle lint
+repairs to Phase 1. `internal/lifecycle/lock_windows.go` and
+`internal/lifecycle/lock_windows_test.go` entered scope. The original file and
+Windows pre-add output supplied red evidence for four discarded errors and one
+G304 finding.
+
+The new `TestWindowsLockErrors` was first run at baseline `572be1f` with
+`GOOS=windows GOARCH=amd64 go test -count=1 ./internal/lifecycle`; it exited 1
+because the open/lock/unlock seams and `windowsLockFile` did not exist. The
+implementation checks every operation, joins operation and cleanup errors,
+and clears state on failed setup and release. The lock path is cleaned and
+opened with owner-only permissions; no finding is suppressed.
+
+On Windows, `run-on-host --need windows -- go test -count=1 -v
+./internal/lifecycle` exited 0: `TestTryLock`, `TestTryLock_InvalidPath`,
+`TestUnlock_Nil`, and every `TestWindowsLockErrors` case passed. The subsequent
+`run-on-host --need windows -- make pre-add-check` exited 0: `go-precheck: 73
+file(s) clean (gofmt, golangci-lint, go vet, go test, govulncheck).` This also
+passed the full Windows engine package, replacing the earlier truncated
+failure as the relevant final gate while retaining its diagnostic history
+above.
+
+R26 plants discarded each open, lock, truncate, write, cleanup-close, unlock
+and release-close error, then retained `globalLock` after release. A local
+macOS attempt was invalid because the Windows build constraint excluded both
+source and test, yielding empty passes; it was not counted. On Windows,
+`run-on-host --need windows -- python3 run_r26_plants.py` ran the scratch
+harness and every plant's `go test` exited 1 with its intended assertion.
+Every source was restored after each plant; the real tree was not planted.
+
+R26 closes the commit blocker. Phase 1 remains ready to commit only after the
+final record and Markdown gates are rerun over this execution entry.

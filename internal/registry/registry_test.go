@@ -3,7 +3,7 @@ package registry
 import (
 	"testing"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
+	mcp "github.com/maccavelli/go-mcp-lib/mcp"
 )
 
 type dummyTool struct {

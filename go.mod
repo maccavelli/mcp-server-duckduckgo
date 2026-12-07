@@ -1,6 +1,6 @@
 module github.com/maccavelli/mcp-server-duckduckgo
 
-go 1.26.11
+go 1.27.0
 
 toolchain go1.27.4
 
@@ -8,10 +8,10 @@ require (
 	github.com/PuerkitoBio/goquery v1.14.0
 	github.com/go-rod/stealth v0.4.9
 	github.com/google/jsonschema-go v0.4.3
+	github.com/maccavelli/go-mcp-lib v0.1.0
+	github.com/maccavelli/go-mcp-lib/fleet v0.1.0
 	github.com/maccavelli/go-selfupdate-lib v1.26.3
 	github.com/maccavelli/mcp-buntdb v1.0.1
-	github.com/maccavelli/mcplib v1.6.0
-	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/mxschmitt/playwright-go v0.6401.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/viper v1.21.0
@@ -23,15 +23,19 @@ require (
 
 require (
 	github.com/andybalholm/cascadia v1.3.5 // indirect
+	github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc // indirect
 	github.com/deckarep/golang-set/v2 v2.9.0 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
 	github.com/go-rod/rod v0.116.2 // indirect
 	github.com/go-stack/stack v1.8.1 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
+	github.com/modelcontextprotocol/go-sdk v1.8.0 // indirect
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
+	github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2 // indirect
 	github.com/rogpeppe/go-internal v1.14.1 // indirect
 	github.com/sagikazarmark/locafero v0.12.0 // indirect
+	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
 	github.com/segmentio/asm v1.2.1 // indirect
 	github.com/segmentio/encoding v0.5.4 // indirect
 	github.com/spf13/afero v1.15.0 // indirect

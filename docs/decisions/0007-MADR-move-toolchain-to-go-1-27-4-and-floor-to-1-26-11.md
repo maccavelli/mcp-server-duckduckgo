@@ -122,3 +122,11 @@ Changes, each with its line at HEAD:
 * That CI's own `govulncheck` version, if CI ran one, reports GO-2026-6859: CI here runs no `govulncheck`; only v1.9.0 ran locally.
 * That the full test suite passes on a Linux or Windows host at 1.26.11: it runs on one macOS machine only.
 * What the other fixes in 1.27.4 and 1.26.11 mean for this module: none was assessed.
+
+### Amendment 2026-12-06 — migration raises the floor to 1.27.0
+
+[0015-MADR-make-format-authoritative-with-one-shared-result-shape.md](0015-MADR-make-format-authoritative-with-one-shared-result-shape.md)
+R25 supersedes this record's `go 1.26.11` floor. The approved pilot requires
+published `go-mcp-lib v0.1.0` and `fleet/v0.1.0`, whose manifests declare
+`go 1.27.0`. `toolchain go1.27.4` remains unchanged. The other rationale and
+historical evidence in this record are unchanged.

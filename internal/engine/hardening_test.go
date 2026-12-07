@@ -281,18 +281,14 @@ func TestPlaywrightCookieMapping(t *testing.T) {
 	}
 }
 
-// Zero-value responses render without a nil-Metadata panic.
+// Zero-value responses render without nil-dependent metadata.
 func TestToMarkdownNilMetadata(t *testing.T) {
-	var r models.SearchResponse
-	r.Data.Results = []models.SearchResult{{Title: "T", URL: "https://example.com"}}
-	md := r.ToMarkdown()
-	if !strings.Contains(md, "T") {
-		t.Fatalf("markdown %q", md)
-	}
-	var r20 models.SearchResponse20
-	r20.Data.Results = []models.MediaResult20{{Title: "M", PageURL: "https://example.com"}}
-	md2 := r20.ToMarkdown()
-	if !strings.Contains(md2, "M") {
-		t.Fatalf("markdown %q", md2)
+	for _, r := range []models.SearchResponse{
+		{Results: []models.SearchResult{{Title: "T", URL: "https://example.com"}}},
+		{Results: []models.SearchResult{{Title: "M", URL: "https://example.com", MediaURL: "https://example.com/m"}}},
+	} {
+		if markdown := r.ToMarkdown(); !strings.Contains(markdown, r.Results[0].Title) {
+			t.Fatalf("markdown %q", markdown)
+		}
 	}
 }
