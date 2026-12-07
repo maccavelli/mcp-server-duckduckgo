@@ -1,6 +1,6 @@
 ---
 status: in-progress
-date: 2026-12-06
+date: 2026-12-07
 associated-madr: "0015-MADR-make-format-authoritative-with-one-shared-result-shape.md"
 ---
 
@@ -143,8 +143,8 @@ exists before and after, so either repository can roll back alone.
 
 ## Execution Record
 
-The MADR was accepted on 2026-12-05. Phase 1 execution evidence follows;
-Phases 2 and 3 have not started.
+The MADR was accepted on 2026-12-05. Phase 1 execution evidence follows.
+Phase 2 executed on 2026-12-07; Phase 3 has not started.
 
 ### 2026-12-07 — readiness amendments
 
@@ -323,3 +323,71 @@ Final `run-on-host --need windows -- make pre-add-check` exited 0 in 47s:
 govulncheck).` The full engine package passed on Windows with both corrected
 retry tests. Final record and Markdown gates must pass before this fix is
 committed and pushed under the session's existing `main` authorization.
+
+### 2026-12-07 — Phase 2 pass 1, shared assertion, bytes and golden
+
+Provenance: independent gobble process using `grok/grok-4.6`, medium reasoning.
+Owner approved Phase 2 execution and authorized commit and push to `main` in
+this turn. Starting HEAD was clean `21b6317`, level with `origin/main`.
+
+Re-grounding at `21b6317`: Phase 1 already replaced the PLAN's original cited
+lines. `internal/models/models.go` now holds `Format` at 8-20, `SearchResult`
+at 33-51, `SearchResponse` at 53-61, and `ToMarkdown` at 63-85.
+`SearchResponse20` and `MediaResult20` are gone. `internal/util/schema.go`
+derives the format enum at 15-39; `JSONTextResult` is gone. Search `Handle` is
+67-122 with the three-format switch at 111-121. Media `Handle` is 59-112 with
+the `media_url` omit at 84-87 and the same switch at 101-111. Runtime is
+go-mcp-lib `v0.1.0`, not the go-sdk line numbers in the Grounding Reference.
+That drift is Phase 1's outcome, not a new decision. The MADR was not amended.
+
+Scratch clone at `21b6317` (throwaway tree `ddg-0015-p2-scratch` under the local temp directory). Logs in `ddg-0015-p2-logs` beside it. Tests were added there first. Command:
+
+```bash
+go test -count=1 -v ./internal/handler
+```
+
+Red output (exit 1). `TestResultShapeGolden` failed with
+`read golden: open testdata/result_shape.golden: no such file or directory`.
+Preserved Phase 1 behavior was baseline-green on the same command:
+`TestEveryToolSameShapePerFormat` (15 subtests), `TestOutputSchemaSharedAcrossTools`,
+and `TestFormatWireBytes`. Then `UPDATE_GOLDEN=1 go test -count=1 -run TestResultShapeGolden ./internal/handler`
+exited 0 and wrote `internal/handler/testdata/result_shape.golden`.
+
+Golden review: one object per search tool. Shared keys are `summary`, `query`,
+`search_type`, `total_count`, and `results`. There is no `data`, `results_md`,
+or `version`. Every result has `url` and none has `page_url`. Images and videos
+use `media_url` and `thumbnail_url`. The video whose media URL equals the page
+URL omits `media_url`. News, images, and videos set `endpoint` to `DuckDuckGo`;
+web and books omit it. The real tree was not regenerated; the reviewed file was
+copied in.
+
+Measured R11 wire bytes for the fixed two-result `search_web` fixture, marshalled
+`CallToolResult`:
+
+| Format | Bytes |
+| :--- | ---: |
+| `json` | 1108 |
+| `markdown` | 997 |
+| `structured` | 594 |
+
+Inequalities held: markdown 997 ≤ json 1108; structured 594 ≤ json/2+64 (618);
+json text JSON-equal to `structuredContent`.
+
+Phase 2 plants ran only on the scratch clone and restored after every case.
+The real tree was not planted. Phase 1 plants for R1-R8, R12-R16, and R22-R27
+are cited from this PLAN's Phase 1 record and were not rerun.
+
+| Rows | Deliberate defect and observed catch |
+| :--- | :--- |
+| R7 | Media `Handle` `Out` changed to `any`; `TestOutputSchemaSharedAcrossTools` reported `search_images declared no outputSchema` |
+| R9 | `SearchResult.URL` JSON tag renamed to `page_url`; `TestResultShapeGolden` reported missing `url` and remaining `page_url` |
+| R10 | Media JSON case returned markdown text; `search_images/json` and `search_videos/json` failed because the text was markdown, not JSON |
+| R11 | `results_md` restored on markdown `search_web`; `TestFormatWireBytes` reported `markdown 1391 > json 1108` |
+
+The first R10 plant duplicated a switch case and failed to compile. It was not
+counted. The corrected plant compiled and failed the assertion above.
+
+Production files were not changed. Phase 2 added `internal/handler/contract_test.go`
+and `internal/handler/testdata/result_shape.golden`. `docs/README.md` already
+indexes this pair; `docs/guides/mcp-tools.md` and `docs/architecture.md` stay
+in Phase 3. The PLAN remains `in-progress`.

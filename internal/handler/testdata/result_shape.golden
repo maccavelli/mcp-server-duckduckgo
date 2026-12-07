@@ -1,0 +1,106 @@
+{
+  "search_books": {
+    "query": "golang",
+    "results": [
+      {
+        "author": "Alan A. A. Donovan",
+        "description": "Kernighan and Donovan.",
+        "title": "The Go Programming Language",
+        "url": "https://openlibrary.org/works/OL1W"
+      },
+      {
+        "author": "William Kennedy",
+        "description": "Concurrency and tooling.",
+        "title": "Go in Action",
+        "url": "https://openlibrary.org/works/OL2W"
+      }
+    ],
+    "search_type": "books",
+    "summary": "Found 2 books results for 'golang'",
+    "total_count": 2
+  },
+  "search_images": {
+    "endpoint": "DuckDuckGo",
+    "query": "golang",
+    "results": [
+      {
+        "media_url": "https://go.dev/blog/gopher/header.jpg",
+        "thumbnail_url": "https://go.dev/blog/gopher/thumb.jpg",
+        "title": "Gopher mascot",
+        "url": "https://go.dev/blog/gopher"
+      },
+      {
+        "media_url": "https://img.example/gopher.png",
+        "thumbnail_url": "https://img.example/gopher-t.png",
+        "title": "Gopher plush",
+        "url": "https://example.com/gopher-plush"
+      }
+    ],
+    "search_type": "images",
+    "summary": "Found 2 images results for 'golang'",
+    "total_count": 2
+  },
+  "search_news": {
+    "endpoint": "DuckDuckGo",
+    "query": "golang",
+    "results": [
+      {
+        "date": "2026-12-01",
+        "description": "The Go team announced Go 1.27.",
+        "source": "Gopher News",
+        "title": "Go 1.27 released",
+        "url": "https://news.example/go-1-27"
+      },
+      {
+        "date": "2026-11-15",
+        "description": "Module graph pruning notes.",
+        "source": "Gopher News",
+        "title": "Go modules update",
+        "url": "https://news.example/go-modules"
+      }
+    ],
+    "search_type": "news",
+    "summary": "Found 2 news results for 'golang'",
+    "total_count": 2
+  },
+  "search_videos": {
+    "endpoint": "DuckDuckGo",
+    "query": "golang",
+    "results": [
+      {
+        "duration": "12:01",
+        "media_url": "https://video.example/tour.mp4",
+        "publisher": "Go Team",
+        "thumbnail_url": "https://video.example/tour.jpg",
+        "title": "Go tour",
+        "url": "https://video.example/watch?v=tour"
+      },
+      {
+        "thumbnail_url": "https://video.example/same.jpg",
+        "title": "Same URL clip",
+        "url": "https://video.example/watch?v=same"
+      }
+    ],
+    "search_type": "videos",
+    "summary": "Found 2 videos results for 'golang'",
+    "total_count": 2
+  },
+  "search_web": {
+    "query": "golang",
+    "results": [
+      {
+        "description": "Go is an open source programming language that makes it easy to build simple, reliable, and efficient software.",
+        "title": "The Go Programming Language",
+        "url": "https://go.dev/"
+      },
+      {
+        "description": "A document that gives tips for writing clear, idiomatic Go code.",
+        "title": "Effective Go",
+        "url": "https://go.dev/doc/effective_go"
+      }
+    ],
+    "search_type": "web",
+    "summary": "Found 2 web results for 'golang'",
+    "total_count": 2
+  }
+}
