@@ -1,6 +1,6 @@
 ---
 status: proposed
-date: 2026-12-05
+date: 2026-12-07
 associated-madr: "0015-MADR-make-format-authoritative-with-one-shared-result-shape.md"
 ---
 
@@ -13,8 +13,7 @@ Associated MADR: [0015-MADR-make-format-authoritative-with-one-shared-result-sha
 All five search tools register one typed result (`models.SearchResponse`) that
 declares an `outputSchema`. `format` is a typed enum whose values each produce
 one representation per view, and no rendering travels inside
-`structuredContent`. Every decided row (R1–R16) of the MADR has a test that was
-seen failing on the unfixed tree.
+`structuredContent`. Every decided row (R1–R19 and R22–R24) has a test. New assertions are seen failing first; preserved behavior is recorded as baseline-green and then fails on its plant.
 
 ## Scope
 
@@ -25,8 +24,7 @@ the equivalent under `internal/registry`) that walks every registered search
 tool, `testdata/result_shape.golden`, `docs/guides/mcp-tools.md`,
 `docs/architecture.md`, `docs/README.md`.
 
-Out: input-validation and fetch-outcome rows (0016), the go-mcp-lib dependency
-change (its own record, owner decision SEQ), and any magictools file.
+Out: input-validation and fetch-outcome rows (0016), except format states decided by R23, and any magictools file. The approved pilot migration is in scope: `go-mcp-lib` `v0.1.0`, `fleet/v0.1.0`, and the startup and test files required by R6 and R22–R24.
 
 ## Grounding Reference
 
@@ -54,8 +52,7 @@ deviation:
 * The MADR is `accepted` (2026-12-05). The owner ruled SC, DDG-1, DDG-2 and
   SEQ as recommended; the phases below implement those rulings (R17–R19, R21).
 * The owner approves this PLAN. It stays `proposed` until then.
-* SEQ: build on go-sdk v1.8.0 and mcplib v1.6.0 only, using the typed-tool API
-  go-mcp-lib keeps (FA01, FA28). No go-mcp-lib import.
+* ~~SEQ: build on go-sdk v1.8.0 and mcplib v1.6.0 only.~~ Superseded 2026-12-07: use published `go-mcp-lib` `v0.1.0` and `fleet/v0.1.0`, without a local replace.
 * Unit tests green at HEAD: `go test ./internal/handler/... ./internal/util
   ./internal/models` passed on 2026-12-05 (five packages `ok`).
 * No new dependency. `jsonschema-go` is already a direct requirement.
@@ -84,8 +81,7 @@ deviation:
    fail start with an error naming it (R6).
 7. R21 gate: `go list -m all` shows `github.com/modelcontextprotocol/go-sdk
    v1.8.0` and no `go-mcp-lib` module.
-8. Exit criterion: R1–R19 and R21 green; `make pre-add-check FILES="…"` passes;
-   no engine file touched.
+8. Exit criterion: allocated R1–R19 and R22–R24 checks green; plants caught; `make pre-add-check FILES="…"` passes. Engine production files stay untouched; the existing engine test is migrated with the model change.
 
 ## Phase 2 — the shared assertion, bytes and golden
 
@@ -133,12 +129,15 @@ exists before and after, so either repository can roll back alone.
 
 ## Completion Criteria
 
-1. R1–R19 and R21 each map to a green test or gate that was seen red, and every
-   plant was caught.
+1. R1–R19 and R22–R24 each map to a green test or gate, with new assertions seen red and preserved behavior pinned by plants.
 2. R20 stays referenced to magictools 0030 P9.
 3. `docs/guides/mcp-tools.md` documents the contract; `docs/README.md` lists this pair.
-4. This PLAN moves to `implemented` only when every criterion above is met.
+4. This PLAN moves to `complete` only when every criterion above is met.
 
 ## Execution Record
 
 Not started. The MADR was accepted on 2026-12-05; this PLAN awaits the owner's approval.
+
+### 2026-12-07 — readiness amendments
+
+The owner approved the assessed migration recommendation and the record amendments. This PLAN now includes the published-tag pilot and R22–R24. No source implementation has started.

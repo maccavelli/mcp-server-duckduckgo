@@ -1,6 +1,6 @@
 ---
 status: accepted
-date: 2026-12-05
+date: 2026-12-07
 decision-makers: repository owner
 consulted: "this repository at 0c11bc5; mcp-server-magictools at 7f7d955; go-sdk v1.8.0, mcplib v1.6.0 and jsonschema-go v0.4.3 module source; go-mcp-lib at d3e08cc (read only)"
 informed: "callers of the five search tools, directly and through the magictools gateway"
@@ -212,7 +212,7 @@ meant. The issue's criterion "hybrid ≤ json + a small constant" is carried by
 | :--- | :--- | :--- | :--- | :--- |
 | R1 | `format: json` | decided — text block is the compact JSON of the result; `structuredContent` is the same data; JSON-equal | `TestFormatJSONShape` | drop the text block |
 | R2 | `format: markdown` | decided (DDG-1 a) — text block is the markdown rendering; `structuredContent` is the data | `TestFormatMarkdownShape` | return a nil `Out` |
-| R3 | `format: structured` | decided (DDG-2 a) — `content` is `[]`; `structuredContent` is the data | `TestFormatStructuredOnly` | leave `Content` nil, so the SDK synthesises a text block |
+| R3 | `format: structured` | decided (DDG-2 a, amended by R22) — raw `content` is `[]` in standalone and orchestrated modes; `structuredContent` is the data | `TestFormatStructuredOnly` | inject telemetry into `content` |
 | R4 | `format: hybrid` or any other string | decided — the schema enum rejects it as a tool error that names the enum | `TestWireRemovedFormatRejected` | add `hybrid` back to the constants |
 | R5 | `format` omitted | decided — `DDG_DEFAULT_FORMAT`, else `json` (0013's precedence kept) | existing `TestHandleFormatEnvPrecedence`, extended to all five tools | ignore the variable |
 | R6 | `DDG_DEFAULT_FORMAT` set to a value outside the enum | decided — start-up fails with an error naming the variable and the allowed values; no silent fallback to `json` | `TestDefaultFormatEnvValidated` | fall back to `json` |
@@ -229,8 +229,11 @@ meant. The issue's criterion "hybrid ≤ json + a small constant" is carried by
 | R17 | gateway presentation rule (SC) | decided 2026-12-05, decision-maker: owner — "A tool that declares a 'format' enum owns its presentation; the gateway passes it through (Recommended)". This repository keeps the `format` property with its `enum` (R12) and puts no rendering in `structuredContent` (R8) | `TestSearchToolSchemaContract`, `TestMediaToolSchemaContract`; gateway side magictools 0030 P1, P2 | rename the `format` property |
 | R18 | output-schema choice (DDG-1) | decided 2026-12-05, decision-maker: owner — "Declare it; formats json and markdown (plus a structured-only value) (Recommended)" | `TestOutputSchemaSharedAcrossTools`, `TestFormatMarkdownShape` | return `Out = any` |
 | R19 | one-representation lever (DDG-2) | decided 2026-12-05, decision-maker: owner — "A 'structured' format value that sends no text block (Recommended)" | `TestFormatStructuredOnly` | leave `Content` nil |
-| R20 | trailing `{}` through the gateway | out of scope — magictools 0030 row P9; the source-side cure is FA17 when this repository adopts go-mcp-lib | — | — |
-| R21 | order against go-mcp-lib adoption (SEQ) | decided 2026-12-05, decision-maker: owner — "Build now on go-sdk v1.8.0, using only the typed API go-mcp-lib keeps (Recommended)". The adoption itself is a later record in this repository | PLAN gate: `go list -m all` shows `github.com/modelcontextprotocol/go-sdk v1.8.0` and no `go-mcp-lib` module | import a go-mcp-lib package |
+| R20 | trailing `{}` through the gateway | out of scope — magictools 0030 row P9; the source-side cure is the metadata signal in R22 | — | — |
+| R21 | order against go-mcp-lib adoption (SEQ) | superseded 2026-12-07 by R22 — the owner approved the clean pilot migration after readiness assessment | consumer adoption pair and Phase 0 gate | import an untagged go-mcp-lib commit |
+| R22 | orchestrated `structured` output | decided 2026-12-07, decision-maker: owner — raw `content` is empty in standalone and orchestrated modes; telemetry uses result metadata, never content | `TestStructuredEmptyWhenOrchestrated` | append a signal text block |
+| R23 | explicit empty, null, wrong-typed or whitespace format input | decided 2026-12-07 — rejected as a tool error naming the allowed values; omitted remains R5 | `TestMalformedFormatRejected` | accept an empty string |
+| R24 | recovered handler panic | decided 2026-12-07 — sanitized `isError`, no structured output, subsequent calls continue | `TestRecoveredPanicHasNoStructuredContent` | propagate the panic value |
 
 ### Confirmation
 
@@ -293,8 +296,15 @@ block.
 * **DDG-2** (R19): "A 'structured' format value that sends no text block
   (Recommended)".
 * **SEQ** (R21): "Build now on go-sdk v1.8.0, using only the typed API
-  go-mcp-lib keeps (Recommended)". R16 is handled in this repository until
-  go-mcp-lib FA27 takes it over.
+  go-mcp-lib keeps (Recommended)". Superseded on 2026-12-07 by R22 after the owner approved the assessed migration recommendation.
+
+### Owner rulings, 2026-12-07
+
+Decision-maker: owner. The migration assessment recommended a clean pilot on published `go-mcp-lib` `v0.1.0` and `fleet/v0.1.0`. The owner said "proceed", which approves that recommendation and these amendments:
+
+* **R22:** raw `content` is empty for `structured` in both standalone and orchestrated modes. Telemetry uses result metadata, not content.
+* **R23:** explicit empty, null, wrong-typed and whitespace format values are rejected. An omitted value remains R5.
+* **R24:** a recovered panic is a sanitized error result without structured output, and later calls continue.
 
 Issue texts: GitHub issues #1 and #2 of this repository, and issue #2 of
 mcp-server-magictools. Related records: mcp-server-magictools

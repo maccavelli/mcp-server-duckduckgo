@@ -11,6 +11,9 @@ a default of 5, `query` non-empty, and `format` as the enum `hybrid`,
 variable keeps precedence).
 
 `json` returns the structured result. `markdown` returns rendered Markdown as text content. `hybrid` returns the structured result and also fills `results_md`.
+The approved replacement in
+[0015-MADR-make-format-authoritative-with-one-shared-result-shape.md](../decisions/0015-MADR-make-format-authoritative-with-one-shared-result-shape.md)
+is not yet implemented: it removes `hybrid` and `results_md`, adds `structured`, and keeps orchestrator telemetry out of content.
 
 ## search_web
 

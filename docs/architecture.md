@@ -35,6 +35,13 @@ keys from it.
 The file holds VQD tokens, cookies, user-agent rotation, and provider
 health. A failure to open the file uses an in-memory store for that process.
 
+## Response contract
+
+The current handlers still expose `hybrid` and `results_md`. The approved but
+unimplemented contract in
+[0015-MADR-make-format-authoritative-with-one-shared-result-shape.md](decisions/0015-MADR-make-format-authoritative-with-one-shared-result-shape.md)
+replaces them with one shared result shape and metadata-only orchestrator telemetry.
+
 ## Tools
 
 `internal/handler/search` registers `search_web`, `search_news`,
