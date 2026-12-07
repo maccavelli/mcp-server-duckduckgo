@@ -265,3 +265,11 @@ Every source was restored after each plant; the real tree was not planted.
 
 R26 closes the commit blocker. Phase 1 remains ready to commit only after the
 final record and Markdown gates are rerun over this execution entry.
+
+Phase 1 landed as `29017b8` (`feat(search): make format authoritative and
+adopt go-mcp-lib v0.1.0`) after the Windows pre-add gate passed. `git push
+origin main` exited 0, advancing `main` from `9db0496` to `29017b8`. The
+repository remained on `main`; no tag or release was created. The PLAN stays
+`in-progress`: Phase 2's shared assertions, golden fixtures and wire-byte
+measurements, and Phase 3's format/architecture documentation and full
+acceptance work remain open.
