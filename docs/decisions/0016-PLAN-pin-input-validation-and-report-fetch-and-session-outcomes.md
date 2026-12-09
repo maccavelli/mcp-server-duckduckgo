@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-05
+status: in-progress
+date: 2026-12-07
 associated-madr: "0016-MADR-pin-input-validation-and-report-fetch-and-session-outcomes.md"
 ---
 
@@ -96,4 +96,40 @@ Each phase is one commit; revert it. Nothing stores a response.
 
 ## Execution Record
 
-Not started.
+### 2026-12-07 — Phase 1 pass 1, validation table
+
+Provenance: independent gobble process using `grok/grok-4.6`, medium reasoning.
+Owner approved Phase 1 execution this turn. Commit and push were not authorized.
+Starting HEAD was clean `a4161eec848a29577e8d04413fa3522425bcc6d7`, level with `origin/main`.
+
+Re-grounding at that commit: `internal/util/schema.go` `SearchInputSchema` is 17-39 (PLAN cited 22-40). Search `Handle` is 67-122; media `Handle` is 59-112. `internal/handler/contract_test.go` already walks `registry.Global` through `mcpserver.New` and the in-memory transport. `TestWireEmptyQueryRejected` is absent; `TestWireInvalidFormatRejected` and `TestWireMaxResultsBounds` were in `internal/handler/search/schema_contract_test.go`. Whitespace handler tests remain. That drift is 0015's outcome, not a new decision. The MADR was not amended.
+
+Scratch clone at the same HEAD. Command:
+
+```bash
+go test -count=1 -timeout 60s -v -run '^TestEveryToolRejectsInvalidInput$' ./internal/handler
+```
+
+First red run (exit 1). Failures were only `query/whitespace` on all five tools: the client text is `mcp: tool call error: tool handler failed`, not the handler string `query must not be empty`. Every other case was baseline-green on that run, including empty query (`minLength`), invalid format (`enum`), `max_results` 0 / -1 / 51 / 1000000000 (`minimum` / `maximum`), fraction 2.5 (`type`), and `bypass_minification` (`additionalProperties`).
+
+Deviation: the PLAN expected new red for V3's -1 and 1e9, V4, and V5. After 0015's jsonschema-go closed objects and integer bounds, those cases already reject at HEAD. No production schema change was made. The whitespace assertion was reduced to `isError` (V1 still a tool error). The same command then exited 0 (45 subtests). The proven test was copied to the real tree. `TestWireInvalidFormatRejected` and `TestWireMaxResultsBounds` were deleted; `TestHandleWhitespaceQueryRejected` and `TestMediaHandleWhitespaceQueryRejected` stay.
+
+Plants ran one at a time on the scratch clone; every source file was restored afterward. The real tree was not planted. Exact MADR plants V3 (remove `Minimum`, unused `one`) and V4 (`MaxResults` `float64` without a cast) were compile-only and do not count. Behavioral plants that were caught:
+
+| Row | Defect | Catch |
+| :--- | :--- | :--- |
+| V1 | Remove `MinLength` | empty query on all five tools: `error="mcp: tool call error: tool handler failed", want "minLength"` |
+| V2 | Delete the format enum | `format` on all five tools: same wrapper, want `enum` |
+| V3 | Drop `Minimum`, keep `Maximum` | `max_results` 0 and -1 accepted on all five tools |
+| V4 | Set `max_results` schema type to `number` | `fraction` on all five tools: `call error: mcp: tool call error: request failed` |
+| V5 | `s.AdditionalProperties = nil` | `unknown_field` accepted on all five tools |
+
+### 2026-12-07 — Phase 1 plant correction, exact V3 and V4
+
+The compile-only attempts remain on record and still do not count: exact V3 left unused `one` (`declared and not used: one`); exact V4 changed `MaxResults` to `float64` with no cast (`cannot use input.MaxResults (variable of type float64) as int`).
+
+Exact V3 plus removing that unused `one` is the existing V3b plant. It was not rerun. `plant-V3b.txt` already shows `max_results` 0 and -1 accepted as successful non-error results on `search_web`, `search_news`, `search_books`, `search_images`, and `search_videos`.
+
+Exact V4 was rerun on scratch with only the two `int(input.MaxResults)` conversions at the search and media `SearchFunc` call sites. `go test -count=1 -timeout 60s -v -run '^TestEveryToolRejectsInvalidInput$' ./internal/handler` exited 1. The only failures were `fraction` on all five tools: each accepted `max_results: 2.5` and returned a successful result (`Found 2 … results for 'golang'`). Scratch production files were restored; the real tree was not planted.
+
+Phases 2 and 3 remain unstarted. This PLAN is `in-progress`.

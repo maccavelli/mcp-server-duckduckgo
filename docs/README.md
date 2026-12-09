@@ -35,7 +35,7 @@ Records for this repository. The numbering sequence is repository-wide.
 | [0015](decisions/0015-MADR-make-format-authoritative-with-one-shared-result-shape.md) | MADR | Make `format` authoritative with one representation per format and one result shape for every search tool (accepted) |
 | [0015](decisions/0015-PLAN-make-format-authoritative-with-one-shared-result-shape.md) | PLAN | Implement the authoritative `format` and the shared result shape (in progress) |
 | [0016](decisions/0016-MADR-pin-input-validation-and-report-fetch-and-session-outcomes.md) | MADR | Pin input validation on every search tool and report fetch and session outcomes in the result (accepted) |
-| [0016](decisions/0016-PLAN-pin-input-validation-and-report-fetch-and-session-outcomes.md) | PLAN | Implement shared input validation and per-result fetch and session outcomes (proposed) |
+| [0016](decisions/0016-PLAN-pin-input-validation-and-report-fetch-and-session-outcomes.md) | PLAN | Implement shared input validation and per-result fetch and session outcomes (in progress) |
 
 ## I want to…
 

@@ -165,24 +165,6 @@ func resultText(res *protocol.CallToolResult) string {
 	return strings.Join(parts, "\n")
 }
 
-func TestWireInvalidFormatRejected(t *testing.T) {
-	tool := &Tool{Engine: &mockEngine{}, Type: "web", SearchFunc: (&mockEngine{}).WebSearch}
-	res := callOverWire(t, tool.Register, "search_web", map[string]any{"query": "golang", "format": "yaml"})
-	if !resultIsError(res) || !strings.Contains(resultText(res), "enum") {
-		t.Fatalf("format error=%q", resultText(res))
-	}
-}
-
-func TestWireMaxResultsBounds(t *testing.T) {
-	tool := &Tool{Engine: &mockEngine{}, Type: "web", SearchFunc: (&mockEngine{}).WebSearch}
-	for _, bound := range []int{0, 51} {
-		res := callOverWire(t, tool.Register, "search_web", map[string]any{"query": "golang", "max_results": bound})
-		if !resultIsError(res) {
-			t.Fatalf("max_results=%d accepted", bound)
-		}
-	}
-}
-
 type countingSearchEngine struct {
 	mockEngine
 	gotMax int

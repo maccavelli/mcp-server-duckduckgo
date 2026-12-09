@@ -261,6 +261,42 @@ func TestEveryToolSameShapePerFormat(t *testing.T) {
 	}
 }
 
+func TestEveryToolRejectsInvalidInput(t *testing.T) {
+	client := contractClient(t)
+	cases := []struct {
+		name    string
+		args    map[string]any
+		contain string
+	}{
+		{name: "query/empty", args: map[string]any{"query": ""}, contain: "minLength"},
+		{name: "query/whitespace", args: map[string]any{"query": "   "}, contain: ""},
+		{name: "format", args: map[string]any{"query": "golang", "format": "yaml"}, contain: "enum"},
+		{name: "max_results/0", args: map[string]any{"query": "golang", "max_results": 0}, contain: "minimum"},
+		{name: "max_results/-1", args: map[string]any{"query": "golang", "max_results": -1}, contain: "minimum"},
+		{name: "max_results/51", args: map[string]any{"query": "golang", "max_results": 51}, contain: "maximum"},
+		{name: "max_results/1000000000", args: map[string]any{"query": "golang", "max_results": 1000000000}, contain: "maximum"},
+		{name: "fraction", args: map[string]any{"query": "golang", "max_results": 2.5}, contain: "type"},
+		{name: "unknown_field", args: map[string]any{"query": "golang", "bypass_minification": true}, contain: "additionalProperties"},
+	}
+	for _, name := range searchToolNames {
+		for _, tc := range cases {
+			t.Run(name+"/"+tc.name, func(t *testing.T) {
+				res, err := client.CallTool(t.Context(), name, tc.args)
+				if err != nil {
+					t.Fatalf("call error: %v", err)
+				}
+				text := resultText(res)
+				if !resultIsError(res) {
+					t.Fatalf("accepted %v: %q", tc.args, text)
+				}
+				if !strings.Contains(text, tc.contain) {
+					t.Fatalf("error=%q, want %q", text, tc.contain)
+				}
+			})
+		}
+	}
+}
+
 func TestOutputSchemaSharedAcrossTools(t *testing.T) {
 	client := contractClient(t)
 	listed, err := client.ListTools(t.Context())
