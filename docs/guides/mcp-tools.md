@@ -46,6 +46,49 @@ Callers that previously sent `hybrid` should send `markdown`: that is the
 rendered text plus the same structured data, without a second copy of the
 rendering inside the data.
 
+## Fetch outcomes
+
+`search_web`, `search_news`, and `search_books` accept `fetch_content`.
+When it is true, each result that has a URL is fetched, and that result
+carries `fetch_status`. `fetch_error` is set only with `error`, and the
+message is capped at 300 characters. `content` is omitted for `empty` and
+`error`.
+
+| `fetch_status` | `content` | `fetch_error` |
+| :--- | :--- | :--- |
+| `ok` | extracted text | omitted |
+| `empty` | omitted | omitted |
+| `truncated` | the first 15,000 characters, with no note inside the string | omitted |
+| `error` | omitted | the failure message, capped at 300 characters |
+
+When `fetch_content` is false or omitted, neither field is present.
+
+The summary then appends `; content fetched for N of M`. `N` counts
+results whose status is `ok` or `truncated`. One recorded summary is
+`Found 2 web results for 'x'; content fetched for 1 of 2`.
+
+A markdown result whose status is `truncated` prints
+`truncated at 15,000 characters` after the page text. That line is not
+part of `content`.
+
+## session_id on a search result
+
+`search_web`, `search_news`, and `search_books` copy a non-empty
+`session_id` to the top-level `session_id` of the result and include that
+value on the call's log line. An omitted or empty value leaves the field
+out of the result.
+
+`fetch_url` includes a non-empty `session_id` on its log line. A success
+is extracted text, not a `SearchResponse`, so the value is not a field of
+that result.
+
+`search_images` and `search_videos` still accept `session_id` on input and
+do not copy it onto the result or the log line. That gap is open.
+`internal/handler/media/tools.go` was left unchanged.
+
+`get_internal_logs` uses `session_id` as a log filter. That field is not
+the search-result echo.
+
 ## search_web
 
 Description, from `internal/handler/search/tools.go`:
@@ -59,7 +102,8 @@ Description, from `internal/handler/search/tools.go`:
 | `query` | yes | Search query. Non-empty (`minLength: 1`); whitespace-only is rejected by the handler. |
 | `max_results` | no | 1-50, schema `default: 5`. Values outside the range are tool errors. |
 | `format` | no | Schema enum: `json`, `markdown`, `structured`. Other values, including `hybrid`, are tool errors. |
-| `fetch_content` | no | When true, fetch each result URL. Default false. |
+| `fetch_content` | no | When true, fetch each result URL and set `fetch_status`. Default false. See [Fetch outcomes](#fetch-outcomes). |
+| `session_id` | no | When non-empty, copied to the result's top-level `session_id` and written on the call log. Omitted or empty leaves that field out. |
 
 Every search tool carries `Title` and annotations (`readOnlyHint: true`,
 `openWorldHint: true`). Every success returns the shared `SearchResponse`
@@ -115,7 +159,7 @@ Description, from `internal/handler/media/tools.go`:
 | `max_results` | no | 1-50, schema `default: 5`. |
 | `format` | no | Schema enum: `json`, `markdown`, `structured`. Other values, including `hybrid`, are tool errors. |
 
-There is no `fetch_content` field. Registered in `internal/handler/media/tools.go`.
+There is no `fetch_content` field. A non-empty `session_id` is accepted and is not echoed or logged. Registered in `internal/handler/media/tools.go`.
 
 ## search_videos
 
@@ -140,6 +184,8 @@ Description, from `internal/handler/search/tools.go`:
 | `url` | yes | An absolute http or https URL with a host. Other schemes are tool errors. |
 
 `fetch_url` is the page-fetch tool. `read_url` is not a registered name.
+An empty extraction is a tool error: `no readable content at <url>`.
+A non-empty `session_id` is written on the call log and is not a field of the text result.
 
 ## get_internal_logs
 

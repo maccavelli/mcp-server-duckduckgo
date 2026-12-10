@@ -35,7 +35,7 @@ Records for this repository. The numbering sequence is repository-wide.
 | [0015](decisions/0015-MADR-make-format-authoritative-with-one-shared-result-shape.md) | MADR | Make `format` authoritative with one representation per format and one result shape for every search tool (accepted) |
 | [0015](decisions/0015-PLAN-make-format-authoritative-with-one-shared-result-shape.md) | PLAN | Implement the authoritative `format` and the shared result shape (in progress) |
 | [0016](decisions/0016-MADR-pin-input-validation-and-report-fetch-and-session-outcomes.md) | MADR | Pin input validation on every search tool and report fetch and session outcomes in the result (accepted) |
-| [0016](decisions/0016-PLAN-pin-input-validation-and-report-fetch-and-session-outcomes.md) | PLAN | Implement shared input validation and per-result fetch and session outcomes (in progress) |
+| [0016](decisions/0016-PLAN-pin-input-validation-and-report-fetch-and-session-outcomes.md) | PLAN | Implement shared input validation and per-result fetch and session outcomes (implemented) |
 
 ## I want to…
 
@@ -62,3 +62,10 @@ Records for this repository. The numbering sequence is repository-wide.
 | know which pins moved after v1.4.0 and why got and fetchup stay behind | [0014-MADR](decisions/0014-MADR-update-stale-dependency-pins.md) |
 | know what each `format` sends | [0015-MADR](decisions/0015-MADR-make-format-authoritative-with-one-shared-result-shape.md) |
 | know how fetch failures and `session_id` are reported | [0016-MADR](decisions/0016-MADR-pin-input-validation-and-report-fetch-and-session-outcomes.md) |
+| read `fetch_status`, the fetch count, and `session_id` on a result | [MCP tools](guides/mcp-tools.md) |
+
+## Open follow-ups
+
+| Follow-up | Where it stands |
+| :--- | :--- |
+| `search_images` and `search_videos` accept `session_id` and do not copy it onto the result or the call log | open; [0016-PLAN](decisions/0016-PLAN-pin-input-validation-and-report-fetch-and-session-outcomes.md) left `internal/handler/media/tools.go` out of scope |

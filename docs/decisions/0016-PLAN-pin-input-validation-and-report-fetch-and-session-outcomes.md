@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: implemented
 date: 2026-12-09
 associated-madr: "0016-MADR-pin-input-validation-and-report-fetch-and-session-outcomes.md"
 ---
@@ -187,3 +187,23 @@ Plants, one at a time, each exit 1, each restored. Logs: `/tmp/ddg-p2-evidence/p
 `gofmt -l` on the six Go files printed nothing. `golangci-lint run -c .golangci.yml ./internal/models ./internal/engine ./internal/handler/search` reported `0 issues.`
 
 Exit criterion for this phase: no blocker, V6–V15 tested, plants caught. The product guide is Phase 3 and was not edited.
+
+### 2026-12-09 — Phase 3 pass 1, docs, suite, gates
+
+Provenance: Phase 3 builder. This turn authorized commit and push to `main`. Starting HEAD was clean `0491e91ee43efd7ee60b922803b02d51c97abe14`, level with `origin/main`.
+
+`docs/guides/mcp-tools.md` now documents `fetch_status` (`ok`, `empty`, `truncated`, `error`), `fetch_error` (only with `error`, capped at 300 characters), the summary suffix `; content fetched for N of M` (N counts `ok` and `truncated`), the markdown line `truncated at 15,000 characters`, `fetch_url`'s empty-extraction error `no readable content at <url>`, and `session_id` on `search_web`, `search_news`, `search_books`, and the `fetch_url` log line. `docs/README.md` indexes this pair as implemented and adds a reader row for the guide.
+
+Open follow-up, still true, not fixed: `search_images` and `search_videos` accept `session_id` and do not copy it onto the result or the call log. `internal/handler/media/tools.go` has no `SessionID` assignment. Recorded in `docs/README.md` under Open follow-ups and in the guide. No production change.
+
+Windows toolchain probe before the suite: `mac420-laptop`, `go version go1.27.4 windows/amd64`. Heavy gate:
+
+```bash
+~/.agents/skills/available-dev-hosts/scripts/run-on-host --need windows -- make pre-add-check
+```
+
+Exit 0. `run-on-host` reported remote status 0. `run-heavy` elapsed 71s, status 0. The pre-add line was `go-precheck: 79 file(s) clean (gofmt, golangci-lint, go vet, go test, govulncheck).` That `go test` is `./...`.
+
+Local gates on this tree, both exit 0: `make check-records`; `make markdownlint` (54 files, 0 issues). Both were run again after this execution record. `python3 /tmp/run-disclosure-prepush.py` on this repository exited 0 before push.
+
+Exit criterion: guide updated, suite exit 0, record gates exit 0. Completion criteria 1–3 hold. V1–V15 stay the Phase 1 and Phase 2 tests; this phase added no production behavior. This PLAN is `implemented`. The media `session_id` gap stays open outside these criteria.
