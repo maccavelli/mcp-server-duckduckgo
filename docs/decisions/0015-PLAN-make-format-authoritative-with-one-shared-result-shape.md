@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: implemented
 date: 2026-12-07
 associated-madr: "0015-MADR-make-format-authoritative-with-one-shared-result-shape.md"
 ---
@@ -460,3 +460,18 @@ The guide now names that package. No other pre-migration statement remained
 in the guide; `hybrid`/`results_md` lines stay as migration guidance. No Go
 file changed. The Windows pre-add result from Phase 3 pass 1 is unchanged.
 This stream amends the local Phase 3 commit and does not push.
+
+### 2026-12-09 — Phase 3 pass 2, live acceptance through the gateway
+
+Installed binary `1.4.0-14-g4d5e189` via `make install`. After magictools
+`service stop` / `service start`, live `align_tools` served `format` enum
+`json`, `markdown`, `structured` (no `hybrid`). One `call_proxy`
+`ddg-search:search_web` per format (`query=golang mcp`, `max_results=1`):
+
+| format | Block layout |
+| :--- | :--- |
+| `json` | Single JSON object with the shared flat result shape (`summary`, `results`, …). |
+| `markdown` | Single markdown text block. |
+| `structured` | Empty text content at the client surface (structured payload not duplicated as rendered text). |
+
+The PLAN is `implemented`.
