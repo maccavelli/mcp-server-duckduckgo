@@ -55,8 +55,8 @@ func TestFetchContent_EmptyRoot(t *testing.T) {
 	if res.Title != "MSN" {
 		t.Fatalf("title %q", res.Title)
 	}
-	if res.Content != "[No readable content extracted]" {
-		t.Fatalf("content %q", res.Content)
+	if res.Content != "" || res.Outcome != FetchEmpty {
+		t.Fatalf("content %q outcome %q", res.Content, res.Outcome)
 	}
 }
 

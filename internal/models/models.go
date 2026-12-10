@@ -30,12 +30,28 @@ func ParseFormat(value string) (Format, error) {
 	return "", fmt.Errorf("format %q must be one of json, markdown, structured", value)
 }
 
+const (
+	// FetchStatusOK means the page text was extracted in full.
+	FetchStatusOK = "ok"
+	// FetchStatusEmpty means the page had no readable text.
+	FetchStatusEmpty = "empty"
+	// FetchStatusTruncated means the text was cut at 15,000 characters.
+	FetchStatusTruncated = "truncated"
+	// FetchStatusError means the fetch failed.
+	FetchStatusError = "error"
+)
+
+// TruncationNote is the markdown line for a cut page. It is not part of Content.
+const TruncationNote = "truncated at 15,000 characters"
+
 // SearchResult represents one result from any search tool.
 type SearchResult struct {
 	Title        string `json:"title"`
 	URL          string `json:"url"`
 	Description  string `json:"description,omitempty"`
 	Content      string `json:"content,omitempty"`
+	FetchStatus  string `json:"fetch_status,omitempty"`
+	FetchError   string `json:"fetch_error,omitempty"`
 	Source       string `json:"source,omitempty"`
 	Date         string `json:"date,omitempty"`
 	MediaURL     string `json:"media_url,omitempty"`
@@ -58,6 +74,8 @@ type SearchResponse struct {
 	Endpoint   string         `json:"endpoint,omitempty"`
 	TotalCount int            `json:"total_count"`
 	Results    []SearchResult `json:"results"`
+	// SessionID echoes a non-empty caller session_id. Empty stays omitted.
+	SessionID string `json:"session_id,omitempty"`
 }
 
 // ToMarkdown renders every search result through the shared result fields.
@@ -78,7 +96,11 @@ func (r SearchResponse) ToMarkdown() string {
 			}
 		}
 		if item.Content != "" {
-			fmt.Fprintf(&res, "<details>\n<summary>Page Content</summary>\n\n%s\n\n</details>\n\n", item.Content)
+			note := ""
+			if item.FetchStatus == FetchStatusTruncated {
+				note = "\n\n" + TruncationNote
+			}
+			fmt.Fprintf(&res, "<details>\n<summary>Page Content</summary>\n\n%s%s\n\n</details>\n\n", item.Content, note)
 		}
 	}
 	return res.String()

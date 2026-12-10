@@ -66,7 +66,7 @@ func (t *Tool) Register(s *mcp.Server) {
 
 // Handle runs the search and returns the tool result.
 func (t *Tool) Handle(ctx context.Context, request *mcp.ToolRequest, input Input) (*protocol.CallToolResult, *models.SearchResponse, error) {
-	slog.Info("[BACKPLANE] [SearchTool] executing search action", "type", t.Type, "query", input.Query, "format", input.Format)
+	slog.Info("[BACKPLANE] [SearchTool] executing search action", "type", t.Type, "query", input.Query, "format", input.Format, "session_id", input.Session())
 	input.Query = strings.TrimSpace(input.Query)
 	if input.Query == "" {
 		return nil, nil, fmt.Errorf("query must not be empty")
@@ -97,12 +97,19 @@ func (t *Tool) Handle(ctx context.Context, request *mcp.ToolRequest, input Input
 	if results == nil {
 		results = []models.SearchResult{}
 	}
+	summary := fmt.Sprintf("Found %d %s results for '%s'", len(results), t.Type, input.Query)
+	if input.FetchContent {
+		summary += fmt.Sprintf("; content fetched for %d of %d", fetchedCount(results), len(results))
+	}
 	response := &models.SearchResponse{
-		Summary:    fmt.Sprintf("Found %d %s results for '%s'", len(results), t.Type, input.Query),
+		Summary:    summary,
 		Query:      input.Query,
 		SearchType: t.Type,
 		TotalCount: len(results),
 		Results:    results,
+	}
+	if session := input.Session(); session != "" {
+		response.SessionID = session
 	}
 	if t.Type == "news" {
 		response.Endpoint = "DuckDuckGo"
@@ -160,15 +167,8 @@ func fetchResultContents(ctx context.Context, eng Engine, results []models.Searc
 			fetched, err := eng.FetchContent(ctx, enriched[idx].URL)
 			if err != nil {
 				slog.Debug("fetch_content failed for result", "url", enriched[idx].URL, "error", err)
-				enriched[idx].Content = err.Error()
-				return
 			}
-			if fetched.Content != "" {
-				enriched[idx].Content = fetched.Content
-			}
-			if fetched.Title != "" && enriched[idx].Title == "" {
-				enriched[idx].Title = fetched.Title
-			}
+			applyFetched(&enriched[idx], fetched, err)
 		}(i)
 	}
 	wg.Wait()
@@ -204,7 +204,7 @@ func (t *FetchURLTool) Register(s *mcp.Server) {
 
 // Handle fetches the URL and returns the tool result.
 func (t *FetchURLTool) Handle(ctx context.Context, request *mcp.ToolRequest, input FetchURLInput) (*protocol.CallToolResult, any, error) {
-	slog.Info("[BACKPLANE] [FetchURL] fetching content", "url", input.URL)
+	slog.Info("[BACKPLANE] [FetchURL] fetching content", "url", input.URL, "session_id", input.Session())
 
 	if err := util.ValidateFetchURL(input.URL); err != nil {
 		return nil, nil, err
@@ -214,6 +214,61 @@ func (t *FetchURLTool) Handle(ctx context.Context, request *mcp.ToolRequest, inp
 	if err != nil {
 		return nil, nil, err
 	}
+	if fetched == nil || fetched.Outcome == engine.FetchEmpty || strings.TrimSpace(fetched.Content) == "" {
+		return nil, nil, fmt.Errorf("no readable content at %s", input.URL)
+	}
 
 	return mcp.TextResult(fmt.Sprintf("# %s\n\nSource: %s\n\n%s", fetched.Title, fetched.URL, fetched.Content)), nil, nil
+}
+
+const fetchErrorCap = 300
+
+func applyFetched(item *models.SearchResult, fetched *engine.FetchedContent, err error) {
+	if err != nil {
+		item.Content = ""
+		item.FetchStatus = models.FetchStatusError
+		item.FetchError = capRunes(err.Error(), fetchErrorCap)
+		return
+	}
+	if fetched == nil {
+		item.Content = ""
+		item.FetchStatus = models.FetchStatusError
+		item.FetchError = "fetch returned no content"
+		return
+	}
+	status := string(fetched.Outcome)
+	if status == "" {
+		if strings.TrimSpace(fetched.Content) == "" {
+			status = models.FetchStatusEmpty
+		} else {
+			status = models.FetchStatusOK
+		}
+	}
+	item.FetchStatus = status
+	if status == models.FetchStatusEmpty || status == models.FetchStatusError {
+		item.Content = ""
+	} else {
+		item.Content = fetched.Content
+	}
+	if fetched.Title != "" && item.Title == "" {
+		item.Title = fetched.Title
+	}
+}
+
+func fetchedCount(results []models.SearchResult) int {
+	n := 0
+	for _, item := range results {
+		if item.FetchStatus == models.FetchStatusOK || item.FetchStatus == models.FetchStatusTruncated {
+			n++
+		}
+	}
+	return n
+}
+
+func capRunes(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n])
 }

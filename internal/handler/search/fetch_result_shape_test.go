@@ -24,21 +24,21 @@ func TestFetchResultContents_FetchError(t *testing.T) {
 	if enriched[0].Title != "Keep" {
 		t.Fatalf("hit dropped: %+v", enriched[0])
 	}
-	if enriched[0].Content != "fetch failed with status 503" {
-		t.Fatalf("content %q", enriched[0].Content)
+	if enriched[0].Content != "" || enriched[0].FetchStatus != models.FetchStatusError || enriched[0].FetchError != "fetch failed with status 503" {
+		t.Fatalf("got %+v", enriched[0])
 	}
 }
 
 type markerFetchEngine struct{ mockEngine }
 
 func (e *markerFetchEngine) FetchContent(ctx context.Context, rawURL string) (*engine.FetchedContent, error) {
-	return &engine.FetchedContent{Content: "[No readable content extracted]"}, nil
+	return &engine.FetchedContent{Outcome: engine.FetchEmpty}, nil
 }
 
 func TestFetchResultContents_EmptyMarker(t *testing.T) {
 	results := []models.SearchResult{{URL: "http://example.com/msn"}}
 	enriched := fetchResultContents(context.Background(), &markerFetchEngine{}, results)
-	if len(enriched) != 1 || enriched[0].Content != "[No readable content extracted]" {
+	if len(enriched) != 1 || enriched[0].Content != "" || enriched[0].FetchStatus != models.FetchStatusEmpty {
 		t.Fatalf("got %+v", enriched)
 	}
 }

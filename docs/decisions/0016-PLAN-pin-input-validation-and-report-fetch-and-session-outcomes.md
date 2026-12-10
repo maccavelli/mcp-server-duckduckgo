@@ -1,6 +1,6 @@
 ---
 status: in-progress
-date: 2026-12-07
+date: 2026-12-09
 associated-madr: "0016-MADR-pin-input-validation-and-report-fetch-and-session-outcomes.md"
 ---
 
@@ -132,4 +132,58 @@ Exact V3 plus removing that unused `one` is the existing V3b plant. It was not r
 
 Exact V4 was rerun on scratch with only the two `int(input.MaxResults)` conversions at the search and media `SearchFunc` call sites. `go test -count=1 -timeout 60s -v -run '^TestEveryToolRejectsInvalidInput$' ./internal/handler` exited 1. The only failures were `fraction` on all five tools: each accepted `max_results: 2.5` and returned a successful result (`Found 2 … results for 'golang'`). Scratch production files were restored; the real tree was not planted.
 
-Phases 2 and 3 remain unstarted. This PLAN is `in-progress`.
+Phase 1 commit `e2e7043` is on `origin/main`. Phase 3 remains unstarted. This PLAN is `in-progress`.
+
+### 2026-12-09 — Phase 2 pass 1, fetch and session outcomes
+
+Provenance: Phase 2 builder. Owner authorized execution and a commit on `main` for this turn. Push was not authorized in the turn that required the saved logs, so this pass does not push.
+
+Re-grounding at `e2e7043` before the production edit. The PLAN citations that still match: `FetchedContent` at `internal/engine/fetch.go:22-28`; the placeholder assignment at `:215`; the inline note at `:223-226`; the extractor placeholder at `:330`; `fetchResultContents` writes `err.Error()` into `Content` at `internal/handler/search/tools.go:163`. Drift already recorded in Phase 1, unchanged at this commit: `SearchInputSchema` is `internal/util/schema.go:17-39`; search `Handle` starts at `tools.go:68`; media `Handle` starts at `internal/handler/media/tools.go:59`. The fetch budget is `context.WithTimeout(parentCtx, 15*time.Second)` at `fetch.go:70` before the edit and at `fetch.go:85` after the new outcome type was inserted. The duration is still 15 seconds.
+
+The working tree was edited once before a log file existed. The recorded red run is a re-run on `/tmp/ddg-p2-red`, a clone of `e2e7043` whose only extra file is the new test. `git diff --stat` in that clone was empty. The recorded green run is `/tmp/ddg-p2-green`, a second clone of `e2e7043` with the Phase 2 files copied on. Plants ran on `/tmp/ddg-p2-plant-run`, a copy of that green tree. Each plant was restored before the next. `diff -q` of `tools.go`, `fetch.go`, and `models.go` against the green tree was empty afterward.
+
+Red command, from `/tmp/ddg-p2-red`. Exit 1. Log: `/tmp/ddg-p2-evidence/red.txt`. Exit file: `/tmp/ddg-p2-evidence/red.exit`.
+
+```bash
+go test -count=1 -timeout 60s -v -run '^(TestFetchStatusOK|TestFetchStatusEmpty|TestFetchStatusTruncated|TestFetchStatusError|TestFetchStatusAbsentWithoutFetch|TestSummaryReportsFetchCount|TestFetchURLEmptyIsError|TestSessionIDEchoed|TestSessionIDLogged|TestSessionIDAbsent)$' ./internal/handler/search
+```
+
+| Row | Result | Failure |
+| :--- | :--- | :--- |
+| V6 | FAIL | `fetch_status=<nil>` |
+| V7 | FAIL | engine content `[No readable content extracted]` |
+| V8 | FAIL | content runes=15042 |
+| V9 | FAIL | `content` held the error text for http, timeout, captcha, scheme, and the 450-character message |
+| V10 | PASS | fields already absent |
+| V11 | FAIL | summary `Found 2 web results for 'x'` |
+| V12 | FAIL | `err=<nil>` and the result text contained `[No readable content extracted]` |
+| V13 | FAIL | same timeout subtest as V9: `content "context deadline exceeded"` |
+| V14 | FAIL | result JSON had no `session_id`; the log line had no `corr-14` |
+| V15 | PASS | omitted and `""` already omitted the field |
+
+`TestFetchStatusError/timeout` stopped at the content assertion, so the `fetch_url` half of that subtest did not run on the red clone.
+
+Green command, from `/tmp/ddg-p2-green`, same `-run`. Exit 0. Log: `/tmp/ddg-p2-evidence/green-v.txt`. Package logs, both exit 0: `/tmp/ddg-p2-evidence/green-pkg.txt` (`./internal/models` and `./internal/handler/search`) and `/tmp/ddg-p2-evidence/green-engine.txt` (`./internal/engine`, 29.316s). V6–V15 each passed, including `TestFetchStatusError/timeout`.
+
+Production result: `FetchContent` returns text plus `FetchOutcome` (`ok`, `empty`, `truncated`) from `setExtracted`. The placeholder and the inline note are not written into `Content`. `fetchResultContents` sets `fetch_status`, caps `fetch_error` at 300 runes, and leaves `content` empty for `empty` and `error`. A `fetch_content` summary appends `; content fetched for N of M`, counting `ok` and `truncated`. Markdown appends `truncated at 15,000 characters` outside the content string. `fetch_url` returns `no readable content at <url>` when the extraction is empty. A non-empty `session_id` is copied to `SearchResponse.SessionID` and added to the search and `fetch_url` log lines. `search_images` and `search_videos` still do not echo or log it; `media/tools.go` is outside this phase's file list.
+
+Existing assertions that pinned the placeholder were updated in the same change: `TestFetchContent_EmptyRoot`, `TestFetchResultContents_FetchError`, and `TestFetchResultContents_EmptyMarker`.
+
+Plants, one at a time, each exit 1, each restored. Logs: `/tmp/ddg-p2-evidence/plant-V6.txt` through `plant-V15.txt`, plus `plant-V14-result.txt` and `plant-V14-log.txt`.
+
+| Row | Defect | Catch |
+| :--- | :--- | :--- |
+| V6 | skip `fetch_status` when the outcome is `ok` | `fetch_status=<nil>` |
+| V7 | `extractStructuredText` returns the placeholder when empty | engine content `[No readable content extracted]` |
+| V8 | append `[Content truncated at 15,000 characters]` | content runes=15042 |
+| V9 | write `err.Error()` into `content` | `content "fetch failed with status 503"` |
+| V10 | set `fetch_status: ok` when `fetch_content` is false | body contains `"fetch_status":"ok"` |
+| V11 | drop the summary suffix | summary `Found 2 web results for 'x'` |
+| V12 | return the placeholder text from `fetch_url` | `err=<nil>` and result `# empty` plus the placeholder |
+| V13 | return without status on `context.DeadlineExceeded` | `TestFetchStatusError/timeout`: `fetch_status=<nil>` |
+| V14 | drop `SessionID`; drop `session_id` from the search log | result JSON has no `session_id`; log has no `corr-14` |
+| V15 | emit `session_id` even when empty | body ends with `"session_id":""` |
+
+`gofmt -l` on the six Go files printed nothing. `golangci-lint run -c .golangci.yml ./internal/models ./internal/engine ./internal/handler/search` reported `0 issues.`
+
+Exit criterion for this phase: no blocker, V6–V15 tested, plants caught. The product guide is Phase 3 and was not edited.

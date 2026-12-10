@@ -18,13 +18,28 @@ import (
 	"golang.org/x/net/html"
 )
 
+// FetchOutcome is the extraction result reported beside the text.
+type FetchOutcome string
+
+const (
+	// FetchOK means the extracted text is complete.
+	FetchOK FetchOutcome = "ok"
+	// FetchEmpty means the page had no readable text.
+	FetchEmpty FetchOutcome = "empty"
+	// FetchTruncated means the text was cut at 15,000 characters.
+	FetchTruncated FetchOutcome = "truncated"
+)
+
+const maxContentRunes = 15000
+
 // FetchedContent represents extracted page content from a URL.
 type FetchedContent struct {
-	URL         string `json:"url"`
-	Title       string `json:"title"`
-	Content     string `json:"content"`
-	ContentType string `json:"content_type"`
-	StatusCode  int    `json:"status_code"`
+	URL         string       `json:"url"`
+	Title       string       `json:"title"`
+	Content     string       `json:"content"`
+	ContentType string       `json:"content_type"`
+	StatusCode  int          `json:"status_code"`
+	Outcome     FetchOutcome `json:"-"`
 }
 
 // noiseSelectors are CSS selectors for elements that pollute readable content.
@@ -154,6 +169,7 @@ func (e *SearchEngine) FetchContent(parentCtx context.Context, rawURL string) (*
 	if !strings.Contains(ct, "text/html") && !strings.Contains(ct, "text/plain") &&
 		!strings.Contains(ct, "application/xhtml") {
 		result.Content = fmt.Sprintf("[Binary content: %s]", ct)
+		result.Outcome = FetchOK
 		return result, nil
 	}
 
@@ -163,7 +179,7 @@ func (e *SearchEngine) FetchContent(parentCtx context.Context, rawURL string) (*
 		if err != nil {
 			return nil, fmt.Errorf("failed to read plain text body: %w", err)
 		}
-		result.Content = string(body)
+		setExtracted(result, string(body))
 		return result, nil
 	}
 
@@ -212,19 +228,12 @@ func (e *SearchEngine) FetchContent(parentCtx context.Context, rawURL string) (*
 	}
 
 	if contentNode == nil || contentNode.Length() == 0 {
-		result.Content = "[No readable content extracted]"
+		setExtracted(result, "")
 		return result, nil
 	}
 
-	// Extract text with structure preservation. A blank extraction is the marker.
-	result.Content = extractStructuredText(contentNode)
-
-	// Truncate if excessively long (protect token budgets).
-	const maxContentRunes = 15000
-	runes := []rune(result.Content)
-	if len(runes) > maxContentRunes {
-		result.Content = string(runes[:maxContentRunes]) + "\n\n[Content truncated at 15,000 characters]"
-	}
+	// Extract text with structure preservation. A blank extraction is empty.
+	setExtracted(result, extractStructuredText(contentNode))
 
 	slog.Debug("content fetched successfully", "url", rawURL, "title", result.Title, "content_len", len(result.Content))
 	return result, nil
@@ -326,8 +335,24 @@ func extractStructuredText(s *goquery.Selection) string {
 		result = strings.ReplaceAll(result, "\n\n\n", "\n\n")
 	}
 	result = strings.TrimSpace(result)
-	if result == "" {
-		return "[No readable content extracted]"
-	}
 	return result
+}
+
+// setExtracted stores the readable text and its outcome. The placeholder
+// string and the truncation note are not written into Content.
+func setExtracted(result *FetchedContent, text string) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		result.Content = ""
+		result.Outcome = FetchEmpty
+		return
+	}
+	runes := []rune(text)
+	if len(runes) > maxContentRunes {
+		result.Content = string(runes[:maxContentRunes])
+		result.Outcome = FetchTruncated
+		return
+	}
+	result.Content = text
+	result.Outcome = FetchOK
 }

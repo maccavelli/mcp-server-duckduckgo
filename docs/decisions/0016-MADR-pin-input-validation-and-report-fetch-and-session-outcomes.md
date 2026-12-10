@@ -88,6 +88,13 @@ pass for the cases 0013 covered; the PLAN shows each new case failing (V3's -1 a
 1e9, V4, V5 on media), and shows each plant caught. V6–V15 fail on today's code
 by construction.
 
+Amendment 2026-12-09, execution of Phase 2 at `e2e7043`: V10 and V15 already
+matched the decided outcome, because `fetch_status`, `fetch_error`, and
+`session_id` were absent. `TestFetchStatusAbsentWithoutFetch` and
+`TestSessionIDAbsent` passed on the pre-edit scratch clone. The other eight
+rows failed there. The V10 and V15 plants were caught. This does not change
+the outcomes.
+
 ## Consequences
 
 * Good, because a client can count fetch failures without parsing prose.
