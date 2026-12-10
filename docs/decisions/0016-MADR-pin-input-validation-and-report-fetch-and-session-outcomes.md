@@ -80,6 +80,8 @@ treats an empty extraction as a tool error.
 | V14 | `session_id` supplied (non-empty) (DDG-3) | decided 2026-12-05, decision-maker: owner — "Echo it in the response and log it (Recommended)": the value appears as top-level `session_id` in the result and in the call's log line | `TestSessionIDEchoed`, `TestSessionIDLogged` | drop it from the result; drop it from the log |
 | V15 | `session_id` absent or `""` | decided — no field in the result | `TestSessionIDAbsent` | emit `""` |
 | V16 | trailing `{}` | out of scope — magictools 0030 P9 | — | — |
+| V17 | `session_id` supplied (non-empty) on `search_images` or `search_videos` | decided 2026-12-09, decision-maker: owner — option A: same as V14 (echo in the result and log it) on both media tools | `TestMediaSessionIDEchoed`, `TestMediaSessionIDLogged` | leave media without echo/log |
+| V18 | `session_id` absent or `""` on `search_images` or `search_videos` | decided 2026-12-09 — same as V15: no field in the result | `TestMediaSessionIDAbsent` | emit `""` |
 
 ### Confirmation
 
@@ -94,6 +96,17 @@ matched the decided outcome, because `fetch_status`, `fetch_error`, and
 `TestSessionIDAbsent` passed on the pre-edit scratch clone. The other eight
 rows failed there. The V10 and V15 plants were caught. This does not change
 the outcomes.
+
+Amendment 2026-12-09, owner option A: V14/V15 apply to `search_images` and
+`search_videos` as well (rows V17/V18). The original PLAN left
+`internal/handler/media/tools.go` out of scope; that carve-out is closed by
+PLAN Phase 4.
+
+Amendment 2026-12-10, execution of Phase 4 at `335ef55`: V18 already matched
+the decided outcome, because media results had no `session_id` field.
+`TestMediaSessionIDAbsent` passed on the pre-edit scratch clone. V17 failed
+there: the result JSON had no `session_id`, and the call log was empty. The
+V17 and V18 plants were caught. This does not change the outcomes.
 
 ## Consequences
 

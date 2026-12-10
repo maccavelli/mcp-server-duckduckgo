@@ -73,18 +73,14 @@ part of `content`.
 
 ## session_id on a search result
 
-`search_web`, `search_news`, and `search_books` copy a non-empty
-`session_id` to the top-level `session_id` of the result and include that
-value on the call's log line. An omitted or empty value leaves the field
-out of the result.
+`search_web`, `search_news`, `search_books`, `search_images`, and
+`search_videos` copy a non-empty `session_id` to the top-level `session_id`
+of the result and include that value on the call's log line. An omitted or
+empty value leaves the field out of the result.
 
 `fetch_url` includes a non-empty `session_id` on its log line. A success
 is extracted text, not a `SearchResponse`, so the value is not a field of
 that result.
-
-`search_images` and `search_videos` still accept `session_id` on input and
-do not copy it onto the result or the log line. That gap is open.
-`internal/handler/media/tools.go` was left unchanged.
 
 `get_internal_logs` uses `session_id` as a log filter. That field is not
 the search-result echo.
@@ -159,7 +155,7 @@ Description, from `internal/handler/media/tools.go`:
 | `max_results` | no | 1-50, schema `default: 5`. |
 | `format` | no | Schema enum: `json`, `markdown`, `structured`. Other values, including `hybrid`, are tool errors. |
 
-There is no `fetch_content` field. A non-empty `session_id` is accepted and is not echoed or logged. Registered in `internal/handler/media/tools.go`.
+There is no `fetch_content` field. A non-empty `session_id` is copied to the result and written on the call log. Omitted or empty leaves that field out. Registered in `internal/handler/media/tools.go`.
 
 ## search_videos
 

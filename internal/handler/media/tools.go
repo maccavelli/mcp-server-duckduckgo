@@ -3,6 +3,7 @@ package media
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 	"strings"
 
@@ -57,6 +58,7 @@ func (t *MediaTool) Register(s *mcp.Server) {
 }
 
 func (t *MediaTool) Handle(ctx context.Context, request *mcp.ToolRequest, input MediaInput) (*protocol.CallToolResult, *models.SearchResponse, error) {
+	slog.Info("[BACKPLANE] [MediaTool] executing search action", "type", t.Type, "query", input.Query, "format", input.Format, "session_id", input.Session())
 	input.Query = strings.TrimSpace(input.Query)
 	if input.Query == "" {
 		return nil, nil, fmt.Errorf("query must not be empty")
@@ -96,6 +98,9 @@ func (t *MediaTool) Handle(ctx context.Context, request *mcp.ToolRequest, input 
 		Endpoint:   "DuckDuckGo",
 		TotalCount: len(mediaResults),
 		Results:    mediaResults,
+	}
+	if session := input.Session(); session != "" {
+		response.SessionID = session
 	}
 
 	switch input.Format {

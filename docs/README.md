@@ -63,9 +63,3 @@ Records for this repository. The numbering sequence is repository-wide.
 | know what each `format` sends | [0015-MADR](decisions/0015-MADR-make-format-authoritative-with-one-shared-result-shape.md) |
 | know how fetch failures and `session_id` are reported | [0016-MADR](decisions/0016-MADR-pin-input-validation-and-report-fetch-and-session-outcomes.md) |
 | read `fetch_status`, the fetch count, and `session_id` on a result | [MCP tools](guides/mcp-tools.md) |
-
-## Open follow-ups
-
-| Follow-up | Where it stands |
-| :--- | :--- |
-| `search_images` and `search_videos` accept `session_id` and do not copy it onto the result or the call log | open; [0016-PLAN](decisions/0016-PLAN-pin-input-validation-and-report-fetch-and-session-outcomes.md) left `internal/handler/media/tools.go` out of scope |
