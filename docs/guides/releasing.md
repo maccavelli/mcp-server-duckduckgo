@@ -21,7 +21,7 @@ Release facts below were checked against tag `v1.2.0`, which points at commit `5
    downloads modules, fetches `go-shared` at
    `3e92bdae9c3e8fd6c662f891e803a1135ca8b513`, installs golangci-lint
    `v2.15.0`, and runs `make verify`.
-2. `Build release` calls `build-selfupdate-release.yml` from `go-selfupdate-lib` `v1.26.3` at peeled commit `1dffdc9dee24a7534513dc51c9039408be37c09b`, with `spec-path: selfupdate-release.json`.
+2. `Build release` calls `build-selfupdate-release.yml` from `go-selfupdate-lib` `v1.26.4` at peeled commit `70358cb2fdef26c66c2e7fb1d16d0829f44c409b`, with `spec-path: selfupdate-release.json`.
 3. `Publish self-update release` calls `publish-selfupdate-release.yml` at that same commit when `needs.build.outputs.rehearsal` is `false`.
 
 A push to `main` rehearses: the binaries are built and the identity jobs run, and publish is skipped. A `v*` tag stamps the tag as a release build and publishes.

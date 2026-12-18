@@ -38,8 +38,8 @@ github.com/maccavelli/go-mcp-lib v0.1.0 h1:e5Tip6Q4auxJO8Tcmk5QP3FKkwDkblRVUzZmW
 github.com/maccavelli/go-mcp-lib v0.1.0/go.mod h1:Awdyg73MRntJokLBSWssMTx972wtAza15foJ0klYdqM=
 github.com/maccavelli/go-mcp-lib/fleet v0.1.0 h1:AR4QgaPplunhrYCafazu9gWFh5HOBJ6+EsQsilDpKRk=
 github.com/maccavelli/go-mcp-lib/fleet v0.1.0/go.mod h1:fw5omZl7m6YalT1PFvFxTRAtF0MiXHbgr5V3cRzfqRI=
-github.com/maccavelli/go-selfupdate-lib v1.26.3 h1:sfEYQa6jG28Q673gH4f0HYgW7V+4UEg4Ng1dlK5zQjA=
-github.com/maccavelli/go-selfupdate-lib v1.26.3/go.mod h1:Qf2InWG+0zntqBGvZurHLUn+zjf/BYK6duk1ux6OcJI=
+github.com/maccavelli/go-selfupdate-lib v1.26.4 h1:KJilTRwHgPW1V/hiM8ndFA8105kw9IBLXAGPOc2ge2o=
+github.com/maccavelli/go-selfupdate-lib v1.26.4/go.mod h1:/gHuMnf15vgWJ/AXIWVGvkM6jkcXCArSsWn0vxusMpM=
 github.com/maccavelli/mcp-buntdb v1.0.1 h1:2UGinvs9n450G2uJ85D5KBZ3qERWBP61U41LRleuApI=
 github.com/maccavelli/mcp-buntdb v1.0.1/go.mod h1:IK//3pWVUJJxD+bUuTBhD63Nyampfcakp9pWzlfc05A=
 github.com/modelcontextprotocol/go-sdk v1.8.0 h1:KIvahhYqwtbeniWVPs3TcXEA7b8jEtwfBpOTAI+Urx4=

@@ -79,7 +79,7 @@ once the driver install has been attempted.
 `selfupdate-release.json` names one binary product and three platforms:
 `linux/amd64`, `darwin/arm64`, and `windows/amd64`.
 `.github/workflows/ci.yml` runs `make verify` in `validate`, then the
-`go-selfupdate-lib` `v1.26.3` build workflow. A `v*` tag publishes.
+`go-selfupdate-lib` `v1.26.4` build workflow. A `v*` tag publishes.
 Any other ref rehearses, and the publish job is skipped. The sign job
 is skipped because the workflow does not set signing.
 

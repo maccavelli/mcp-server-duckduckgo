@@ -10,7 +10,7 @@ require (
 	github.com/google/jsonschema-go v0.4.3
 	github.com/maccavelli/go-mcp-lib v0.1.0
 	github.com/maccavelli/go-mcp-lib/fleet v0.1.0
-	github.com/maccavelli/go-selfupdate-lib v1.26.3
+	github.com/maccavelli/go-selfupdate-lib v1.26.4
 	github.com/maccavelli/mcp-buntdb v1.0.1
 	github.com/mxschmitt/playwright-go v0.6401.0
 	github.com/spf13/cobra v1.10.2

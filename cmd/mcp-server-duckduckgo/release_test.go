@@ -210,8 +210,8 @@ func TestReleaseSpec(t *testing.T) {
 func TestReleaseWorkflowPin(t *testing.T) {
 	text := string(mustRead(t, filepath.Join(moduleRoot(t), ".github", "workflows", "ci.yml")))
 	for _, needle := range []string{
-		"maccavelli/go-selfupdate-lib/.github/workflows/build-selfupdate-release.yml@1dffdc9dee24a7534513dc51c9039408be37c09b",
-		"maccavelli/go-selfupdate-lib/.github/workflows/publish-selfupdate-release.yml@1dffdc9dee24a7534513dc51c9039408be37c09b",
+		"maccavelli/go-selfupdate-lib/.github/workflows/build-selfupdate-release.yml@70358cb2fdef26c66c2e7fb1d16d0829f44c409b",
+		"maccavelli/go-selfupdate-lib/.github/workflows/publish-selfupdate-release.yml@70358cb2fdef26c66c2e7fb1d16d0829f44c409b",
 		"spec-path: selfupdate-release.json",
 		"needs.build.outputs.rehearsal == 'false'",
 		"needs.build.outputs.artifact-name",
@@ -233,7 +233,7 @@ func TestReleaseWorkflowPin(t *testing.T) {
 	}
 	sha := goSharedSHA(t, text)
 	for _, banned := range []string{
-		"1dffdc9dee24a7534513dc51c9039408be37c09b",
+		"70358cb2fdef26c66c2e7fb1d16d0829f44c409b",
 		"10316bca82c00aeefde4bc614d183d343ed5818e",
 		"8d4d89ff34ff79c1ed65f223cc3d83b3ec0550aa",
 	} {

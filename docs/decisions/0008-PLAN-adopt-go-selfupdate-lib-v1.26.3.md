@@ -588,3 +588,26 @@ Phase 1 ran after that import existed. `go get github.com/maccavelli/go-selfupda
 Phase 3 wrote `selfupdate-release.json`: schema 1, product `mcp-server-duckduckgo`, package `./cmd/mcp-server-duckduckgo`, identity args `identity`, platforms linux/amd64, darwin/arm64, and windows/amd64, packaging `binary`, installer name `mcp-server-duckduckgo`, and no hooks, extras, prerelease channels, or tags. `.github/workflows/ci.yml` calls `build-selfupdate-release.yml` and `publish-selfupdate-release.yml` at peeled `1dffdc9dee24a7534513dc51c9039408be37c09b`. The release job runs when `needs.build.outputs.rehearsal == 'false'` and passes `artifact-name`, `products-json`, `platforms-json`, `extra-assets-json`, and `prerelease-channels-json`. The file has no `bridge-release`, no `make build-all`, no mcplib pin `8d4d89ff34ff79c1ed65f223cc3d83b3ec0550aa`, and no `module-dir`, `extras-artifact-name`, `retention-days`, or `sign` input. The `validate` job still checks out `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1`, uses `actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e`, and installs golangci-lint `v2.15.0` before `make lint`.
 
 The accepted MADR and the docs index rows for 0008 stay the uncommitted acceptance rewrite on top of `1335d2f7f144e30567f233a4b667bba5216e99d5`. Resume at Phase 4 after `go-shared` 0003 has landed `scripts/check_disclosure.py`, `python3 ../go-shared/scripts/check_disclosure.py --self-test` exits 0, `git cat-file -e` finds that path in the sibling HEAD, and a tokenless `git fetch --depth 1` of that 40-character commit from `https://github.com/maccavelli/go-shared.git` succeeds. That hash has to be distinct from `1dffdc9dee24a7534513dc51c9039408be37c09b`, `10316bca82c00aeefde4bc614d183d343ed5818e`, and `8d4d89ff34ff79c1ed65f223cc3d83b3ec0550aa`.
+
+### Amendment 2026-12-18 — v1.26.4 pin move
+
+Amendment to the completed plan, not a new phase: the owner asked to move
+the library pin to the current release. The dependency this plan moved is
+now `v1.26.4`, the current release, peeled commit
+`70358cb2fdef26c66c2e7fb1d16d0829f44c409b` (annotated tag object
+`9d09f5fd525c6ff87ace933a2dcd89c44131050e`, tagger 2026-12-11).
+
+* Scope: `go.mod`, `go.sum`, the two `uses:` pins in
+  `.github/workflows/ci.yml`, `cmd/mcp-server-duckduckgo/release_test.go`
+  (the two workflow-SHA needles and the banned-`GO_SHARED_SHA` list, which
+  now bans the v1.26.4 pin instead of the v1.26.3 pin), the living references
+  in `docs/guides/releasing.md` and `docs/architecture.md`, and the
+  amendment in the associated MADR. Nothing else.
+* `git diff v1.26.3 v1.26.4 -- .github/workflows/` in the library touches
+  only its `ci.yml`; `build-selfupdate-release.yml` and
+  `publish-selfupdate-release.yml` are byte-identical between the two tags,
+  so the release path this plan verified is unchanged.
+* Verified 2026-12-18: `go mod tidy` clean, `go build ./...` and
+  `go test ./...` exit 0 (full suite, including `TestReleaseWorkflowPin`).
+* No tag and no release are cut by this amendment. The next tag builds with
+  the new pin.

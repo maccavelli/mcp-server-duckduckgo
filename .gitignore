@@ -18,3 +18,4 @@ temp/
 # Python (scripts/check_records.py)
 __pycache__/
 *.py[cod]
+.gobble/

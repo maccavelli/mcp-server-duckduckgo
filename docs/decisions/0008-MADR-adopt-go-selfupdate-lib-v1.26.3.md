@@ -210,3 +210,30 @@ Commit `1335d2f7f144e30567f233a4b667bba5216e99d5` committed the first proposed t
 E14 records that an unstamped `go test` binary makes `--check` a local-build check. Execution measured an earlier refusal at peeled `1dffdc9dee24a7534513dc51c9039408be37c09b`. `Updater.Run` reports `EventResolvingTarget`, then calls `Installer.ResolveTarget`, then discovers the release. `StandaloneInstaller.ResolveTarget` ignores its context and calls `resolveTarget`. With an empty `InstallOptions`, `allowedRoots` is the home directory. The `go test` binary is created in the system temporary directory, so `resolveTarget` returns `selfupdate: target <the go test binary> is outside allowed roots` before discovery. That error fails `errors.Is` against `context.Canceled`, and it is distinct from `ErrUpdateAvailable`. `NewGitHubSource` still does not dial during construction (E10).
 
 Option A stays an empty `InstallOptions` in `defaultNewUpdateUpdater`. The two tests that must observe `context.Canceled` and `ErrUpdateAvailable` re-execute from a copy of the test binary under the home directory. The plan records that deviation in [0008-PLAN-adopt-go-selfupdate-lib-v1.26.3.md](0008-PLAN-adopt-go-selfupdate-lib-v1.26.3.md). E14's paragraph stays.
+
+### Amendment 2026-12-18 — the pin moves to v1.26.4
+
+The decision stands; the pin moved. Nothing above in this record is rewritten.
+
+* `v1.26.3...v1.26.4` (read at the tags): the library's own `ci.yml`
+  (golangci-lint `v2.14.0` to `v2.15.0`, floor toolchain `go1.26.11` to
+  `go1.26.12`), its `go.mod` (`toolchain go1.27.5`), two
+  `internal/service/servicetest` lifecycle tests with fixtures, and docs.
+  No exported API and no behaviour change on any path this repository uses.
+  Neither release workflow changed: `git diff v1.26.3 v1.26.4 --
+  .github/workflows/` touches only `ci.yml`, so option A's workflow pins carry
+  over unchanged in substance.
+* The peeled `v1.26.4` commit is `70358cb2fdef26c66c2e7fb1d16d0829f44c409b`
+  (annotated tag object `9d09f5fd525c6ff87ace933a2dcd89c44131050e`, tagger
+  2026-12-11). `git ls-remote` on the tag peels to the same commit.
+* `v1.26.4`'s floor is `go 1.26.12`; this repository declares `go 1.27.0`
+  with `toolchain go1.27.4`, so the floor move reaches nothing here. Both
+  lines stay as they are; the library's floor, not this module's, moved.
+* Changed in this repository: `go.mod` and `go.sum` (`v1.26.3` to
+  `v1.26.4`), both `uses:` pins in `.github/workflows/ci.yml`, the two
+  workflow-SHA needles and the banned-`GO_SHARED_SHA` entry in
+  `cmd/mcp-server-duckduckgo/release_test.go`, and the living references in
+  `docs/guides/releasing.md` and `docs/architecture.md`. `go mod tidy`
+  clean; `go build ./...` and `go test ./...` pass (2026-12-18).
+* The docs index rows in `docs/README.md` keep pointing at this record; the
+  record's title names `v1.26.3` as history and is kept as written.
