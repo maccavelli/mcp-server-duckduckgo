@@ -36,6 +36,8 @@ Records for this repository. The numbering sequence is repository-wide.
 | [0015](decisions/0015-PLAN-make-format-authoritative-with-one-shared-result-shape.md) | PLAN | Implement the authoritative `format` and the shared result shape (implemented) |
 | [0016](decisions/0016-MADR-pin-input-validation-and-report-fetch-and-session-outcomes.md) | MADR | Pin input validation on every search tool and report fetch and session outcomes in the result (accepted) |
 | [0016](decisions/0016-PLAN-pin-input-validation-and-report-fetch-and-session-outcomes.md) | PLAN | Implement shared input validation and per-result fetch and session outcomes (implemented) |
+| [0017](decisions/0017-MADR-return-full-image-records-instead-of-bing-thumbnails.md) | MADR | Return full image records instead of Bing thumbnail URLs (proposed) |
+| [0018](decisions/0018-MADR-add-fetch-image-and-emit-hfsc-only-when-orchestrated.md) | MADR | Add `fetch_image` and emit HFSC only when orchestrated (proposed) |
 
 ## I want to…
 
@@ -62,4 +64,6 @@ Records for this repository. The numbering sequence is repository-wide.
 | know which pins moved after v1.4.0 and why got and fetchup stay behind | [0014-MADR](decisions/0014-MADR-update-stale-dependency-pins.md) |
 | know what each `format` sends | [0015-MADR](decisions/0015-MADR-make-format-authoritative-with-one-shared-result-shape.md) |
 | know how fetch failures and `session_id` are reported | [0016-MADR](decisions/0016-MADR-pin-input-validation-and-report-fetch-and-session-outcomes.md) |
+| know why image search sometimes returns only a Bing thumbnail | [0017-MADR](decisions/0017-MADR-return-full-image-records-instead-of-bing-thumbnails.md) |
+| know how `fetch_image` emits HFSC | [0018-MADR](decisions/0018-MADR-add-fetch-image-and-emit-hfsc-only-when-orchestrated.md) |
 | read `fetch_status`, the fetch count, and `session_id` on a result | [MCP tools](guides/mcp-tools.md) |
