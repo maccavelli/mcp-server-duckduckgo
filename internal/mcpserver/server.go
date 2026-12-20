@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/maccavelli/go-mcp-lib/fleet/orchestrator"
 	mcp "github.com/maccavelli/go-mcp-lib/mcp"
 	protocol "github.com/maccavelli/go-mcp-lib/protocol"
+	"github.com/maccavelli/mcp-server-magictools/fleet/orchestrator"
 )
 
 // New constructs a server and installs metadata-only orchestrator telemetry.

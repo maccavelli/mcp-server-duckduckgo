@@ -1,22 +1,20 @@
 module github.com/maccavelli/mcp-server-duckduckgo
 
-go 1.27.0
-
-toolchain go1.27.4
+go 1.27.5
 
 require (
 	github.com/PuerkitoBio/goquery v1.14.0
 	github.com/go-rod/stealth v0.4.9
 	github.com/google/jsonschema-go v0.4.3
 	github.com/maccavelli/go-mcp-lib v0.1.0
-	github.com/maccavelli/go-mcp-lib/fleet v0.1.0
 	github.com/maccavelli/go-selfupdate-lib v1.26.4
 	github.com/maccavelli/mcp-buntdb v1.0.1
+	github.com/maccavelli/mcp-server-magictools/fleet v0.2.0
 	github.com/mxschmitt/playwright-go v0.6401.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/viper v1.21.0
 	github.com/tidwall/buntdb v1.4.0
-	golang.org/x/net v0.63.0
+	golang.org/x/net v0.64.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.50.0
 )

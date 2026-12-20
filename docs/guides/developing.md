@@ -4,7 +4,7 @@ Task index: [docs/README.md](../README.md).
 
 ## Module
 
-`go.mod` declares `go 1.26.11` and `toolchain go1.27.4`. Build and test with that toolchain. CI's `setup-go` step reads `go.mod`.
+`go.mod` declares `go 1.27.5` and has no `toolchain` line, so the `go` line selects go1.27.5. Build and test with that toolchain. CI's `setup-go` step reads `go.mod`.
 
 ## Layout
 

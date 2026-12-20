@@ -10,10 +10,10 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/maccavelli/go-mcp-lib/fleet/diagnostics"
-	"github.com/maccavelli/go-mcp-lib/fleet/orchestrator"
-	fleetstdio "github.com/maccavelli/go-mcp-lib/fleet/stdio"
 	"github.com/maccavelli/go-mcp-lib/transport"
+	"github.com/maccavelli/mcp-server-magictools/fleet/diagnostics"
+	"github.com/maccavelli/mcp-server-magictools/fleet/orchestrator"
+	fleetstdio "github.com/maccavelli/mcp-server-magictools/fleet/stdio"
 
 	"github.com/spf13/cobra"
 

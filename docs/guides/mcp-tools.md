@@ -186,7 +186,7 @@ A non-empty `session_id` is written on the call log and is not a field of the te
 ## get_internal_logs
 
 Registered by `internal/handler/system/tools.go` through
-`github.com/maccavelli/go-mcp-lib/fleet/diagnostics` `RegisterTool`, with
+`github.com/maccavelli/mcp-server-magictools/fleet/diagnostics` `RegisterTool`, with
 the domain `duckduckgo`. The description that package builds starts with
 `[DIRECTIVE: DUCKDUCKGO TELEMETRY]` and says the tool retrieves diagnostic
 logs from that server's memory buffer.

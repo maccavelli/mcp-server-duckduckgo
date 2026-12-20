@@ -1,8 +1,8 @@
 package system
 
 import (
-	"github.com/maccavelli/go-mcp-lib/fleet/diagnostics"
 	mcp "github.com/maccavelli/go-mcp-lib/mcp"
+	"github.com/maccavelli/mcp-server-magictools/fleet/diagnostics"
 
 	"github.com/maccavelli/mcp-server-duckduckgo/internal/registry"
 )

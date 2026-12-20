@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: in-progress
 date: 2026-12-19
 associated-madr: "0019-MADR-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md"
 ---
@@ -557,7 +557,7 @@ group sets `MCP_ORCHESTRATOR_OWNED=true` with `t.Setenv` and asserts
 
 ## Execution Record
 
-Nothing executed.
+~~Nothing executed.~~ *(Phase 1 executed 2026-12-19; see "Phase 1, build pass 1" below.)*
 
 * **Record pass 2, 2026-12-18.** Records only: the review's ten defects fixed and the
   owner's rulings applied (MADR "Record passes"). A read-only emulation of the Phase 1
@@ -587,5 +587,78 @@ Nothing executed.
   from the missing-case review. go-mcp-lib's same-day rulings on its 0019 (R6 tag only;
   R8 `v0.1.1` declares `go 1.27.5`) noted; they change no step here. No MADR row is
   open. Nothing executed.
+
+### Phase 1, build pass 1 (2026-12-19)
+
+Owner's word: "Accept both; start v0.1.1 (Recommended)", with Phase 1 started on the coordinator's brief the same day.
+Base `2692059` (`18e0310` plus this pair's record commit). Status set to `in-progress`. Nothing staged or committed;
+steps 10 (commit) and 11 (push, CI) wait for the owner.
+
+* **Step 0.** Every Grounding Reference line re-read at HEAD; no drift. The retired-path search finds the 15 hits the
+  MADR lists plus 4 in this pair's own records. Proxy: fleet `v0.2.0` `.info` HTTP 200, origin hash
+  `f26781a36b6cee19…`, ref `refs/tags/fleet/v0.2.0`; `.mod` HTTP 200, `go 1.27.5`, requires go-mcp-lib `v0.1.0`;
+  `@v/list` is `v0.2.0` only; the checksum database answers `h1:ykUNQHFnr6DWUyqsW33x0C+47iysjp+yONtFKcinfus=`, as
+  recorded. x/net `v0.64.0` `.info` HTTP 200. Hosts (read only): this macOS machine, the Linux machine and the
+  Windows laptop each report `go1.27.5` with `GOTOOLCHAIN=go1.27.5` and golangci-lint `2.15.0` in `$(go env GOPATH)/bin`;
+  Python 3 on all three; `npx` on this macOS machine and the Linux machine; Git Bash (MINGW64) on the Windows laptop;
+  a go-shared checkout holding `scripts/check_disclosure.py` beside this repository on this macOS machine and under the
+  Linux machine's repository root (`$DEV_HOST_REPOS/go-shared`). No host downloaded a toolchain (H3: no
+  `go: downloading go1.` line in any log).
+* **Step 2, red** (scratch clone at HEAD plus `pins_test.go`). Exactly the expected split. Red:
+  `go_directive` (`go directives = ["1.27.0"], want exactly one go 1.27.5`), `no_toolchain_line`
+  (`["go1.27.4"]`), `x_net_floor` (`v0.63.0, want v0.64.0 or higher`), `fleet_module` (fleet `required at []`; the
+  retired path in `go.mod` and `go.sum`), `go_sources` (the seven files), `guides` (`docs/guides/mcp-tools.md`),
+  `developing_go_line` (does not name `` `go 1.27.0` ``; names a `toolchain go1.` line), `orchestrator_owned` (no
+  `orchestrator.Owned()`; names `IsOrchestratorOwned`). Green: `makefile_mod_version`, `no_replace`, `core_module`.
+* **Step 3.** `go get …fleet@v0.2.0 golang.org/x/net@v0.64.0` printed `upgraded go 1.27.0 => 1.27.5`, `removed
+  toolchain go1.27.4`, `added …/fleet v0.2.0`, `upgraded golang.org/x/net v0.63.0 => v0.64.0`. The import script
+  found 9 old occurrences across the 7 files and left 0; `gofmt -w` then re-sorted the imports in five of them
+  (import lines only: every changed source line names a `github.com/maccavelli/` import). `go mod edit -go=1.27.5
+  -toolchain=none` and `go mod tidy` exited 0. `git diff -- go.mod`: `go 1.27.0` and `toolchain go1.27.4` become
+  `go 1.27.5`; `go-mcp-lib/fleet v0.1.0` is replaced by `mcp-server-magictools/fleet v0.2.0`; x/net `v0.63.0` becomes
+  `v0.64.0`. Nothing else moves (Q14's rule: no module added, no raise beyond the two upgrades); go-mcp-lib stays
+  `v0.1.0`; go-spew and go-difflib unchanged; no `replace`. `go.sum` swaps the two fleet and two x/net lines.
+  *Code review note, 2026-12-20:* `go list -m all` also shows `golang.org/x/crypto` `v0.59.0` → `v0.60.0`, a
+  requirement of x/net `v0.64.0` (`go mod graph`: `golang.org/x/net@v0.64.0 golang.org/x/crypto@v0.60.0`). It is in
+  neither `go.mod` nor `go.sum`, and `go mod why -m` reports the main module does not need it; step 3's rule ("a
+  requirement of the two upgrades") allows it.
+* **Steps 4 and 5.** `MOD_VERSION := 1.27.5`; D1, D2 and D3 guide lines; `docs/README.md:62` points at this record
+  with 0015 and 0007 as history, and the PLAN row reads `(in progress)`; the 0007 PLAN is `superseded by
+  0015-PLAN-make-format-authoritative-with-one-shared-result-shape.md`, dated 2026-12-19, with a closing note.
+* **Step 6 (G5).** `run-heavy -- make vuln` on this macOS machine: `No vulnerabilities found.`, exit 0. No raise.
+* **Step 7.** `go test -count=1` of `./cmd/mcp-server-duckduckgo` and the F4 packages: all `ok` (`internal/mcpserver`
+  has no test files), exit 0. `go_sources` passes with `pins_test.go` present.
+* **Step 8, plants** (scratch copies; the test binary built once from the tree, run against each planted copy). Both
+  controls pass (the unplanted copy's three tests; `check_records.py` exit 0). Every plant caught, 0 `FAIL` lines:
+  G1 and G7 fail `go_directive` (`["1.27.4"]`, `["1.27.6"]`); G2 fails `no_toolchain_line`; G3 fails
+  `makefile_mod_version` (`"MOD_VERSION := 1.27.0", want "MOD_VERSION := 1.27.5"`); G4 fails `x_net_floor`; F1 (the
+  retired import restored in `format_contract_test.go`) fails `go_sources`; F2 fails `fleet_module`; F3 (a `replace`
+  of the fleet module) and F3 (go-mcp-lib at `v0.1.1-0.20261211155501-53010eb8a814`) fail `no_replace`; F5 (the same
+  pseudo-version) fails `core_module`; D1 (`go 1.26.11`; `toolchain go1.27.4`) fails `developing_go_line`; D2 fails
+  `guides`; D3 fails `orchestrator_owned`; D5 makes `check_records.py` exit 1 (`… does not name an existing PLAN`); H4's
+  no-files log fails the read (`no-files line present (vacuous run)`) while a clean log passes. The classifier gives
+  each of the five logs its answer: signature `stop-no-rerun` (rule 1), lost runner `rerun-once` (rule 4), `Fetch
+  go-shared` with a stubbed `PRIVATE` `stop` (rule 3), test failure `stop` (rule 5), failed publish job at `Set up job`
+  `stop` (rule 2); three extra legs also hold (a second attempt `stop`; a public `Fetch go-shared` `rerun-once`; a
+  signature in a setup step `stop-no-rerun`). Each classifier copy with rule 1, 2 or 3 removed answers at least one
+  case wrongly. W1 (scratch clone without `filepath.ToSlash`, `run-on-host --need windows --with-git`): `guides` fails
+  on `docs\decisions\0015-PLAN-…`, `…0019-MADR-…` and `…0019-PLAN-…`, `go_sources` passes, exit 1.
+* **Step 9, gates.** First runs on this macOS machine and the Linux machine exited 2 at `markdownlint`:
+  `docs/guides/connecting-a-client.md:9:201 error MD013/line-length` (250 characters), a line this build wrote (D3).
+  The line was wrapped; nothing else changed. Second runs:
+
+  | Host | Command | Exit | Evidence |
+  | :--- | :--- | :--- | :--- |
+  | this macOS machine | `run-heavy -- make verify` | 0 | `0 issues.`; `No vulnerabilities found.`; markdownlint `0 issues in 0 files`; `disclosure: 154 files scanned, 0 finding(s)` |
+  | the Linux machine | `run-on-host --need linux --no-wsl --with-git -- sh -c 'make verify GO_SHARED="$DEV_HOST_REPOS/go-shared"'` | 0 | the same four lines |
+  | the Windows laptop | `run-on-host --need windows --with-git -- make pre-add-check` | 0 | `go-precheck: 80 file(s) clean (gofmt, golangci-lint, go vet, go test, govulncheck).`; the H4 read passes |
+
+  No log holds the L2 crash signature (H2). `make verify` does not run `-race`, so no `--race` flag.
+* **Step 10, pre-add and records** (no staging). `run-heavy -- make pre-add-check FILES="<the eight changed Go
+  files>"`: `go-precheck: 8 file(s) clean (…)`, exit 0. `make check-records` and `make markdownlint` exit 0 on the
+  final tree. C1 re-checked: `gh repo view maccavelli/go-shared --json visibility` reports `PUBLIC`.
+* **Deviations.** None from a row. One gate defect of this build's own making (the MD013 line above), fixed in pass 1.
+* **Open for the owner.** Step 10's commit, step 11's push and CI watch (C2, C3, C5, C7); the classifier script is
+  ready for step 11. No install (S1).
 
 *Approved 2026-12-19 (owner: "Accept both; start v0.1.1 (Recommended)"). Status stays `proposed` until Phase 1 starts.*

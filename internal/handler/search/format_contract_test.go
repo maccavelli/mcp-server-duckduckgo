@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/maccavelli/go-mcp-lib/fleet/orchestrator"
 	"github.com/maccavelli/mcp-server-duckduckgo/internal/models"
+	"github.com/maccavelli/mcp-server-magictools/fleet/orchestrator"
 )
 
 func responseObject(t *testing.T, value any) map[string]any {

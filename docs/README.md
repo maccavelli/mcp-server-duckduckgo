@@ -17,7 +17,7 @@ Records for this repository. The numbering sequence is repository-wide.
 | [0006](decisions/0006-MADR-scaffold-agent-workspace.md) | MADR | Install the fleet agent workspace |
 | [0006](decisions/0006-PLAN-scaffold-agent-workspace.md) | PLAN | Implement the fleet agent workspace |
 | [0007](decisions/0007-MADR-move-toolchain-to-go-1-27-4-and-floor-to-1-26-11.md) | MADR | Declare `go 1.26.11` as the floor and `toolchain go1.27.4` as the build toolchain |
-| [0007](decisions/0007-PLAN-move-toolchain-to-go-1-27-4-and-floor-to-1-26-11.md) | PLAN | Implement `go 1.26.11` as the floor and `toolchain go1.27.4` |
+| [0007](decisions/0007-PLAN-move-toolchain-to-go-1-27-4-and-floor-to-1-26-11.md) | PLAN | Implement `go 1.26.11` as the floor and `toolchain go1.27.4` (superseded) |
 | [0008](decisions/0008-MADR-adopt-go-selfupdate-lib-v1.26.3.md) | MADR | Adopt go-selfupdate-lib v1.26.3 for the update command and the release workflow |
 | [0008](decisions/0008-PLAN-adopt-go-selfupdate-lib-v1.26.3.md) | PLAN | Implement go-selfupdate-lib v1.26.3 for the update command and the release workflow |
 | [0009](decisions/0009-MADR-reorganize-the-documentation-tree.md) | MADR | Reorganize the documentation into a short README and a guide library |
@@ -39,7 +39,7 @@ Records for this repository. The numbering sequence is repository-wide.
 | [0017](decisions/0017-MADR-return-full-image-records-instead-of-bing-thumbnails.md) | MADR | Return full image records instead of Bing thumbnail URLs (proposed) |
 | [0018](decisions/0018-MADR-add-fetch-image-and-emit-hfsc-only-when-orchestrated.md) | MADR | Add `fetch_image` and emit HFSC only when orchestrated (proposed) |
 | [0019](decisions/0019-MADR-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md) | MADR | Move the fleet import to magictools fleet v0.2.0 on Go 1.27.5, then adopt go-mcp-lib v0.1.1 to stop the ping restart loop (accepted 2026-12-19) |
-| [0019](decisions/0019-PLAN-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md) | PLAN | Implement the fleet move on Go 1.27.5, then go-mcp-lib v0.1.1 and the release (proposed) |
+| [0019](decisions/0019-PLAN-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md) | PLAN | Implement the fleet move on Go 1.27.5, then go-mcp-lib v0.1.1 and the release (in progress) |
 
 ## I want to…
 
@@ -59,7 +59,7 @@ Records for this repository. The numbering sequence is repository-wide.
 | know why playwright-go uses the mxschmitt module | [0004-MADR](decisions/0004-MADR-move-playwright-to-maintained-module.md) |
 | know why CI installs golangci-lint v2.15.0 | [0005-MADR](decisions/0005-MADR-pin-golangci-lint-v2.15.0.md) |
 | know why the agent workspace is in this repository | [0006-MADR](decisions/0006-MADR-scaffold-agent-workspace.md) |
-| know which record sets the current Go floor and why the earlier 1.26.11 floor changed | [0015-MADR](decisions/0015-MADR-make-format-authoritative-with-one-shared-result-shape.md), with [0007-MADR](decisions/0007-MADR-move-toolchain-to-go-1-27-4-and-floor-to-1-26-11.md) as history |
+| know which record sets the current Go floor and why the earlier 1.26.11 floor changed | [0019-MADR](decisions/0019-MADR-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md), with [0015-MADR](decisions/0015-MADR-make-format-authoritative-with-one-shared-result-shape.md) and [0007-MADR](decisions/0007-MADR-move-toolchain-to-go-1-27-4-and-floor-to-1-26-11.md) as history |
 | know why `update` and releases use go-selfupdate-lib v1.26.3 | [0008-MADR](decisions/0008-MADR-adopt-go-selfupdate-lib-v1.26.3.md) |
 | know why the root README is short and the procedures live in guides | [0009-MADR](decisions/0009-MADR-reorganize-the-documentation-tree.md) |
 | know why the tool schemas and cookie jar are being hardened | [0013-MADR](decisions/0013-MADR-harden-tool-schemas-and-repair-engine-defects.md) |

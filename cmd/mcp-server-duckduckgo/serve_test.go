@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/maccavelli/go-mcp-lib/fleet/diagnostics"
+	"github.com/maccavelli/mcp-server-magictools/fleet/diagnostics"
 )
 
 type dummyReadCloser struct{}

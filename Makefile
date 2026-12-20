@@ -1,4 +1,4 @@
-MOD_VERSION := 1.27.0
+MOD_VERSION := 1.27.5
 BINARY_NAME=mcp-server-duckduckgo
 DIST_DIR=dist
 GIT_VERSION=$(shell git describe --tags --always --dirty 2>/dev/null)

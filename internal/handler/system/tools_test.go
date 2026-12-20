@@ -3,9 +3,9 @@ package system
 import (
 	"testing"
 
-	"github.com/maccavelli/go-mcp-lib/fleet/diagnostics"
 	mcp "github.com/maccavelli/go-mcp-lib/mcp"
 	protocol "github.com/maccavelli/go-mcp-lib/protocol"
+	"github.com/maccavelli/mcp-server-magictools/fleet/diagnostics"
 )
 
 func TestRegister(t *testing.T) {

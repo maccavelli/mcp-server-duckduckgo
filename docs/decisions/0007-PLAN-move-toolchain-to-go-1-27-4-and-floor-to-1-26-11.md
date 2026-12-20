@@ -1,6 +1,6 @@
 ---
-status: in-progress
-date: 2026-11-17
+status: superseded by 0015-PLAN-make-format-authoritative-with-one-shared-result-shape.md
+date: 2026-12-19
 associated-madr: "0007-MADR-move-toolchain-to-go-1-27-4-and-floor-to-1-26-11.md"
 ---
 # Implement `go 1.26.11` as the floor and `toolchain go1.27.4`
@@ -135,3 +135,10 @@ The `go 1.26.11` result above is historical. The owner-approved migration in
 [0015-PLAN-make-format-authoritative-with-one-shared-result-shape.md](0015-PLAN-make-format-authoritative-with-one-shared-result-shape.md)
 R25 raises the floor to `go 1.27.0` and `MOD_VERSION := 1.27.0` because the
 published go-mcp-lib modules require it. `toolchain go1.27.4` is unchanged.
+
+### 2026-12-19 - Closed out
+
+Status set to `superseded by 0015-PLAN-make-format-authoritative-with-one-shared-result-shape.md`, as the note above
+already says. The current floor is `go 1.27.5` with no `toolchain` line, set by
+[0019-MADR-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md](0019-MADR-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md)
+rows G1 to G3 and its PLAN's Phase 1 (row D5).

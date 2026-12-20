@@ -6,7 +6,8 @@ Task index: [docs/README.md](../README.md).
 
 In production the client connects to MagicTools. This binary is the downstream server MagicTools launches. Configure MagicTools in the client. This guide does not define a MagicTools config file.
 
-When MagicTools sets `MCP_ORCHESTRATOR_OWNED=true`, `serve` does not take the singleton lock. `mcplib.IsOrchestratorOwned` is that check, and `serve.go` skips `run.lock` when it is true.
+When MagicTools sets `MCP_ORCHESTRATOR_OWNED=true`, `serve` does not take the singleton lock.
+`orchestrator.Owned()` from `github.com/maccavelli/mcp-server-magictools/fleet/orchestrator` is that check, and `serve.go` skips `run.lock` when it is true.
 
 ## Standalone
 
