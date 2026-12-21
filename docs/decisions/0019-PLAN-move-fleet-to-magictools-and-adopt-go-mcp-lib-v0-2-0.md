@@ -1,6 +1,6 @@
 ---
 status: in-progress
-date: 2026-12-20
+date: 2026-12-21
 associated-madr: "0019-MADR-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md"
 ---
 
@@ -463,7 +463,8 @@ place carries its dated amendment below. The version move to `v0.2.x` is this ph
 8. **Gates, pre-add, records, commit, push, CI.** The three host gates of Phase 1 step 9
    (Q6, Q7, H1 to H4), then Phase 1 steps 10 and 11, including the go-shared visibility
    check (C1) and "CI failure classification" (C5, C7).
-9. **Owner step, then the log count (Q9, Q9a, Q9b).** Precondition (Q9b): the owner names
+9. ~~**Owner step, then the log count (Q9, Q9a, Q9b).**~~ *Moved 2026-12-21 to "Post-release step 1" (Phase 3,
+   below), by the dated deviation in the execution record; Phase 2 exits without it.* ~~Precondition (Q9b): the owner names
    the installed magictools build that names the server on every `canonical request
    rejected` line, that is, magictools 0040's row S11 / Phase 7 (committed in magictools
    at `a5da3f2`, proposed and not executed there), built and installed. Until then Phase
@@ -478,10 +479,12 @@ place carries its dated amendment below. The version move to `v0.2.x` is this ph
    describe` version, zero `ping_failures` lines for `ddg-search`, and zero `canonical
    request rejected` lines naming `ddg-search`. A `canonical request rejected` line with
    no server field stops the phase (Q9b); lines naming another server are recorded. Any
-   other result stops the phase for the owner.
+   other result stops the phase for the owner.~~
 10. **Exit criterion.** No blocker; Q0-Q9b, Q12-Q14, F3, F8-F11, G6, G7, C1, C5, C7 and
     H1-H4 each tested or gated (*amended 2026-12-19:* and Q0a, Q0b, Q12b; F12 ruled; *record pass 5:* F12, F12a and F12b tested by the selection script's plants; *record pass 6:* by the replaced plants of step 7, and Q15 met by this phase); every plant caught; the race repetition clean on both
-    hosts; CI green on the pushed commit; the log count passes; execution record written.
+    hosts; CI green on the pushed commit; ~~the log count passes;~~ execution record written. *Amended 2026-12-21
+    (deviation below): the log count is not a Phase 2 exit item; it is "Post-release step 1". The race repetition on
+    the Linux machine and CI on the pushed commit are met in the pre-push run and after the push.*
 
 ### Phase 2 tests
 
@@ -563,6 +566,37 @@ group sets `MCP_ORCHESTRATOR_OWNED=true` with `t.Setenv` and asserts
 7. **Exit criterion.** No blocker; L1-L5, L7, L8, C5-C7, G6 and G7 met; the PLAN's status
    set to `implemented` and the MADR's to `accepted` if not already.
 
+### Post-release step 1 (added 2026-12-21; the moved Phase 2 step 9)
+
+Owner ruling 2026-12-21, "Move the live check after release (Recommended)". After step 5 (the release is published
+and its assets verified), the owner installs the released `mcp-server-duckduckgo`, restarts magictools (the build the
+owner has installed; no S11 build is needed) and gives the restart time. No agent installs, restarts or runs a
+binary. At least 10 minutes later a read-only Python script counts, from the restart time on: `[BACKPLANE] SPAWN
+mcp-server-duckduckgo` lines in the `ddg-search` stderr log and their `version`; gateway debug-log lines carrying both
+`"server":"ddg-search"` and `"reason":"ping_failures"`; and `canonical request rejected` lines, by server field.
+Pass (Q9a as amended): at least one SPAWN line carrying the released version, zero `ping_failures` lines for
+`ddg-search`, and zero `canonical request rejected` lines that name `ddg-search`. A rejected line with no server field
+is recorded, not a stop; lines naming another server are recorded. Any other result goes to the owner. The count is
+pasted into the execution record. Magictools 0040 S11 is a magictools follow-up, not a gate here. Plant: the script
+on a scratch log holding one `ping_failures` line for `ddg-search`, and on one holding a `canonical request
+rejected` line naming `ddg-search`, must report a failure.
+
+### Phase 3 build additions (2026-12-21)
+
+* **Step 0a, done in the tree (pass 1).** Both workflow pins moved to go-selfupdate-lib `v1.27.0`, commit
+  `3bc0f45a663c5b2b0a476de0c707054725a09640` (`git ls-remote` on its origin: tag object `9771c5e…` peels to
+  `3bc0f45…`); `release-notes-file: docs/release-notes/v1.5.0.md` is set in the `release` job's `with:`. The `go.mod`
+  library requirement stays at `v1.26.4` (the pins are workflows, not the module). The publish workflow at `3bc0f45`
+  carries the `release-notes-file` input (`publish-selfupdate-release.yml:56`, read at `:285-308`): L8's check passes.
+* **Step 6, done in the tree (pass 1).** `docs/release-notes/v1.5.0.md` holds the two statements and nothing else.
+  `scripts/check_release_notes.py` checks both statements in a file; it runs on the notes file now and, after the
+  publish job, on the release body (`gh release view v1.5.0 --json body --jq .body` to a file). `TestReleaseNotesFile`
+  and the amended `TestReleaseWorkflowPin` pin the pins, the input, the file and the absence of `CHANGELOG.md`.
+* **Version bump:** none. The version is the tag (`buildinfo.version` is stamped from it, Makefile); `go.mod` carries
+  no module version.
+* **Steps 2 to 5** (L3 SHA, G6 at the tag, C6/L4 visibility check and tag, L5/L7 asset check) wait for the commit,
+  the push, CI and the owner's word for the tag.
+
 ## Verification
 
 * Each phase's red output, plant catches, classifier answers and gate exit statuses
@@ -587,8 +621,8 @@ group sets `MCP_ORCHESTRATOR_OWNED=true` with `t.Setenv` and asserts
    Q12-Q14, L1-L5, L7, L8; *added 2026-12-19:* Q0a, Q0b, Q12b, and F12 once ruled; *record pass 5:* F12, F12a, F12b; *record pass 6:* Q15) maps to a green test or gate, with each plant seen caught.
 2. No `CHANGELOG.md` exists (L1), and the release notes were supplied at creation
    (L8), with no edit after publication.
-3. CI is green on `main`, the restart loop count passes, and release `v1.5.0` is
-   published with both statements in its notes.
+3. CI is green on `main`, release `v1.5.0` is published with both statements in its
+   notes, and the restart loop count (Post-release step 1, moved 2026-12-21) passes.
 4. This PLAN moves to `implemented` only when all of the above hold.
 
 ## Execution Record
@@ -785,5 +819,48 @@ committed; steps 8 (commit, push, CI) and 9 (owner step, log count) wait. Gates 
 * **Deviations.** None from a row. Open: step 9 (Q9, Q9a, Q9b: the owner's installed magictools build, `make install`,
   restart and the log count); Phase 2's exit criterion waits on the pre-push host runs, the Linux race repetition, CI on
   the pushed commit and that count.
+
+### Deviation, 2026-12-21: Phase 2 step 9 moves after the release
+
+* **Found.** Phase 2 step 9's live count needs a magictools build that names the server on every `canonical request
+  rejected` line (magictools 0040 S11 / Phase 7, recorded and not built), so Phase 2, and with it the release, could
+  not proceed.
+* **Decision (owner, 2026-12-21):** "Move the live check after release (Recommended)". Step 9 is struck through and
+  becomes "Post-release step 1" (Phase 3): the count runs against the released ddg with the owner's currently
+  installed magictools. Pass: zero `ping_failures` lines for `ddg-search` and zero `canonical request rejected` lines
+  that name `ddg-search`. A rejected line with no server field is recorded, not a stop. Magictools 0040 S11 becomes a
+  magictools follow-up.
+* **Phase 2 exit.** Phase 2 exits without the log count, by this ruling. Its other exit items remain: the race
+  repetition on the Linux machine (pre-push run) and CI green on the pushed commit (after the push). Step 10 and
+  Completion Criterion 3 are amended in place.
+* **Records amended.** MADR rows Q9, Q9a, Q9b and its pass 7 entry (same date). Files added to scope: none.
+
+### Phase 3, build pass 1 (2026-12-21)
+
+Owner's word: the ruling above, with Phase 3's build (up to, not including, any push, tag or CI step) on the
+coordinator's brief. Base `9b99615` (unpushed; `origin/main` is `709b1a6`). Gates ran on this macOS machine only,
+through `run-heavy`; the three-host run, the Linux race repetition, C1, the disclosure guard, the push and the tag wait.
+Nothing staged or committed.
+
+* **Step 0 (L8).** go-selfupdate-lib `origin` `v1.27.0`: tag object `9771c5eaa682…`, peeled `3bc0f45a663c5b2b0a476de0c707054725a09640`
+  (`git ls-remote`). The publish workflow at that commit has `release-notes-file` (`:56`) and the checks at `:285-308`.
+  No `CHANGELOG.md` in the tree (L1; `TestReleaseNotesFile` asserts it).
+* **Step 0a.** Both pins in `ci.yml` moved to `3bc0f45…` (`# v1.27.0`); `release-notes-file:
+  docs/release-notes/v1.5.0.md` added. This is the one `ci.yml` change L3 allows after the Phase 2 commit.
+* **Step 6.** `docs/release-notes/v1.5.0.md` written (the two statements only). `scripts/check_release_notes.py` and
+  `scripts/check_release_notes_test.py` added (7 cases, 0 `FAIL`, including a notes text without the risk statement and
+  one without the break statement, both exit 1). `docs/guides/releasing.md`, `docs/architecture.md` and the
+  `docs/README.md` row updated.
+* **Version bump.** None (the tag is the version).
+* **Tests and plants** (scratch copies, `plants.py` in the evidence directory; control passes, 5 of 5 caught):
+  old pin restored fails `TestReleaseWorkflowPin` (`workflow missing …@3bc0f45… # v1.27.0`); `release-notes-file` line
+  removed fails it; risk text removed fails `TestReleaseNotesFile` (`release notes missing go1.27.5`, `AMX`);
+  `CHANGELOG.md` present fails it (`CHANGELOG.md exists (L1 …)`); notes file missing fails it (`no such file`).
+* **Gates** (this macOS machine, `run-heavy`): first `make verify` exit 2 at `markdownlint` (MD013 on
+  `docs/guides/releasing.md:27` and `docs/release-notes/v1.5.0.md:1`, lines this build wrote); both wrapped. Second `make
+  verify` exit 0 (`No vulnerabilities found.`, `0 issues in 0 files`, `disclosure: 156 files scanned, 0 finding(s)`).
+  `make pre-add-check FILES=cmd/mcp-server-duckduckgo/release_test.go` exit 0 (`go-precheck: 1 file(s) clean`).
+  `check-records` and `markdownlint` ran inside `make verify`.
+* **Deviations.** The one above (step 9 moved); no other. Open: Phase 3 steps 2 to 5 and the post-release count.
 
 *Approved 2026-12-19 (owner: "Accept both; start v0.1.1 (Recommended)"). Status stays `proposed` until Phase 1 starts.*

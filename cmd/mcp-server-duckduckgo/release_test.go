@@ -210,8 +210,9 @@ func TestReleaseSpec(t *testing.T) {
 func TestReleaseWorkflowPin(t *testing.T) {
 	text := string(mustRead(t, filepath.Join(moduleRoot(t), ".github", "workflows", "ci.yml")))
 	for _, needle := range []string{
-		"maccavelli/go-selfupdate-lib/.github/workflows/build-selfupdate-release.yml@70358cb2fdef26c66c2e7fb1d16d0829f44c409b",
-		"maccavelli/go-selfupdate-lib/.github/workflows/publish-selfupdate-release.yml@70358cb2fdef26c66c2e7fb1d16d0829f44c409b",
+		"maccavelli/go-selfupdate-lib/.github/workflows/build-selfupdate-release.yml@3bc0f45a663c5b2b0a476de0c707054725a09640 # v1.27.0",
+		"maccavelli/go-selfupdate-lib/.github/workflows/publish-selfupdate-release.yml@3bc0f45a663c5b2b0a476de0c707054725a09640 # v1.27.0",
+		"release-notes-file: docs/release-notes/v1.5.0.md",
 		"spec-path: selfupdate-release.json",
 		"needs.build.outputs.rehearsal == 'false'",
 		"needs.build.outputs.artifact-name",
@@ -242,6 +243,7 @@ func TestReleaseWorkflowPin(t *testing.T) {
 		}
 	}
 	for _, banned := range []string{
+		"selfupdate-release.yml@70358cb2fdef26c66c2e7fb1d16d0829f44c409b",
 		"path: ${{ runner.temp }}/go-shared",
 		"repository: maccavelli/go-shared",
 		"bridge-release",
@@ -254,6 +256,25 @@ func TestReleaseWorkflowPin(t *testing.T) {
 		if strings.Contains(text, banned) {
 			t.Errorf("workflow contains %s", banned)
 		}
+	}
+}
+
+// TestReleaseNotesFile pins 0019 L1, L2 and L8: the notes file the workflow
+// names exists at the tagged commit, carries both statements, and no
+// CHANGELOG.md exists.
+func TestReleaseNotesFile(t *testing.T) {
+	root := moduleRoot(t)
+	notes := string(mustRead(t, filepath.Join(root, "docs", "release-notes", "v1.5.0.md")))
+	for _, needle := range []string{
+		"v1.4.0", "`hybrid`", "`data`", "`results_md`", "`version`",
+		"go1.27.5", "AMX", "golang/go#81238",
+	} {
+		if !strings.Contains(notes, needle) {
+			t.Errorf("release notes missing %s", needle)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(root, "CHANGELOG.md")); err == nil {
+		t.Errorf("CHANGELOG.md exists (L1: the break goes in the release notes only)")
 	}
 }
 

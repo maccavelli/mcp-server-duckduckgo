@@ -39,7 +39,7 @@ Records for this repository. The numbering sequence is repository-wide.
 | [0017](decisions/0017-MADR-return-full-image-records-instead-of-bing-thumbnails.md) | MADR | Return full image records instead of Bing thumbnail URLs (proposed) |
 | [0018](decisions/0018-MADR-add-fetch-image-and-emit-hfsc-only-when-orchestrated.md) | MADR | Add `fetch_image` and emit HFSC only when orchestrated (proposed) |
 | [0019](decisions/0019-MADR-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md) | MADR | Move the fleet import to magictools fleet v0.2.0 on Go 1.27.5, then adopt go-mcp-lib v0.2.0 to stop the ping restart loop (accepted 2026-12-19; re-amended 2026-12-20 for v0.2.x after go-mcp-lib withdrew v0.1.1) |
-| [0019](decisions/0019-PLAN-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md) | PLAN | Implement the fleet move on Go 1.27.5, then go-mcp-lib v0.2.0 and the release (in progress: Phase 1 done, CI green; Phase 2 waits on go-mcp-lib v0.2.0) |
+| [0019](decisions/0019-PLAN-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md) | PLAN | Implement the fleet move on Go 1.27.5, then go-mcp-lib v0.2.0 and the release (in progress: Phase 1 done, CI green; Phase 2 built; Phase 3 built, tag and push waiting) |
 
 ## I want to…
 

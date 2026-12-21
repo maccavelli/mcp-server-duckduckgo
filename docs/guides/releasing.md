@@ -21,8 +21,14 @@ Release facts below were checked against tag `v1.2.0`, which points at commit `5
    downloads modules, fetches `go-shared` at
    `3e92bdae9c3e8fd6c662f891e803a1135ca8b513`, installs golangci-lint
    `v2.15.0`, and runs `make verify`.
-2. `Build release` calls `build-selfupdate-release.yml` from `go-selfupdate-lib` `v1.26.4` at peeled commit `70358cb2fdef26c66c2e7fb1d16d0829f44c409b`, with `spec-path: selfupdate-release.json`.
-3. `Publish self-update release` calls `publish-selfupdate-release.yml` at that same commit when `needs.build.outputs.rehearsal` is `false`.
+2. `Build release` calls `build-selfupdate-release.yml` from `go-selfupdate-lib` `v1.27.0` at peeled commit `3bc0f45a663c5b2b0a476de0c707054725a09640`, with `spec-path: selfupdate-release.json`.
+3. `Publish self-update release` calls `publish-selfupdate-release.yml` at that same commit when `needs.build.outputs.rehearsal` is `false`, with `release-notes-file: docs/release-notes/v1.5.0.md`.
+
+The notes file is read at the tagged commit and checked before the release is created, so it is committed before
+the tag. Its text goes above the notes GitHub generates, and no `gh release edit` is run. After the publish job,
+`gh release view <tag> --json body --jq .body` is written to a file and
+`python3 scripts/check_release_notes.py <file>` must exit 0. For the next release, add
+`docs/release-notes/<tag>.md` and change the `release-notes-file` line to name it.
 
 A push to `main` rehearses: the binaries are built and the identity jobs run, and publish is skipped. A `v*` tag stamps the tag as a release build and publishes.
 
