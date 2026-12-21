@@ -1,13 +1,13 @@
 ---
 status: in-progress
-date: 2026-12-19
+date: 2026-12-20
 associated-madr: "0019-MADR-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md"
 ---
 
-# Implement the fleet move to magictools fleet v0.2.0 on Go 1.27.5, then go-mcp-lib v0.1.1 and the release
+# Implement the fleet move to magictools fleet v0.2.0 on Go 1.27.5, then go-mcp-lib v0.2.0 and the release
 
 *Title amended 2026-12-19 (record pass 4): it read "… then go-mcp-lib v0.2.0 and the release". The slug and filenames
-keep `v0-2-0`.*
+keep `v0-2-0`.* *Title restored 2026-12-20 (record pass 6): go-mcp-lib withdrew `v0.1.1`.*
 
 Associated MADR: [0019-MADR-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md](0019-MADR-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md)
 
@@ -24,13 +24,18 @@ Record pass 5 (2026-12-19): the owner's ruling on F12, "Newest fleet tag on core
 Phase 2 step 0 and its plants; rows F12a and F12b added; go-mcp-lib's same-day ruling that `v0.1.1` declares
 `go 1.27.5` noted. No MADR row is open.
 
+Record pass 6 (2026-12-20): go-mcp-lib's owner ruled "Switch to v0.2.0 (Recommended)", withdrawing `v0.1.1`. Phase 2
+takes the highest unretracted go-mcp-lib `v0.2.x` again and the newest fleet release tag (F12's narrowing withdrawn);
+its entry gate, selection, plants and exit criterion are amended below. Phase 1's CI result is recorded. No MADR row
+is open.
+
 ## Goal
 
 * Phase 1: `main` builds on go1.27.5 with `golang.org/x/net v0.64.0` and imports
   the fleet packages from `github.com/maccavelli/mcp-server-magictools/fleet
   v0.2.0`; govulncheck is clean; CI is green.
-* Phase 2: `main` requires the highest unretracted go-mcp-lib ~~`v0.2.x`~~ `v0.1.N`, N of at
-  least 1 (*amended 2026-12-19*), and the newest magictools fleet tag ~~(F12 open)~~ that still requires go-mcp-lib core `v0.1.x` (*F12, ruled 2026-12-19*); a param-less and a null-params `ping` succeed through
+* Phase 2: `main` requires the highest unretracted go-mcp-lib ~~`v0.2.x`~~ ~~`v0.1.N`, N of at
+  least 1 (*amended 2026-12-19*)~~ `v0.2.x` (*restored 2026-12-20*), and the newest magictools fleet tag ~~(F12 open)~~ ~~that still requires go-mcp-lib core `v0.1.x` (*F12, ruled 2026-12-19*)~~ (*F12's narrowing withdrawn 2026-12-20; F10 checks its core requirement*); a param-less and a null-params `ping` succeed through
   `mcpserver.New` at protocol revisions `2025-06-18` and `2025-11-25`; the live gateway
   stops respawning this server every 30 seconds.
 * Phase 3: release `v1.5.0` carries all of it, with the break and the Windows risk in
@@ -104,7 +109,9 @@ Outside:
   `docs/decisions/0024-MADR-release-core-v0-2-0-with-the-image-and-resource-link-helpers.md:2,248,251`;
   commit `53010eb`. *Added 2026-12-19:* that 0019 MADR's amendment of 2026-12-19 (rows ~~R1 to R23~~ *R1 to R29; corrected 2026-12-19, text-only fix pass*) and its PLAN's
   Phase 5; go-mcp-lib `go.mod:3,5` and `transport/transport.go:46` at `v0.1.0`; the proxy's `@v/list`,
-  `@v/v0.1.1.info` and the checksum-database entry for `v0.1.1`.
+  `@v/v0.1.1.info` and the checksum-database entry for `v0.1.1`. *Added 2026-12-20 (record pass 6):* that 0019
+  MADR's record pass 5 (the withdrawal of `v0.1.1`); go-mcp-lib `go.mod` at `main` (what `v0.2.0` tags); the proxy's
+  `@v/list`, `@v/v0.2.0.info` and the checksum-database entry for `v0.2.0`; 0024 V25 and V28.
 * magictools `docs/decisions/0040-MADR-stop-the-health-monitor-crash-looping-sub-servers-it-cannot-ping.md:131`;
   `docs/reports/0051-REPORT-windows-runtime-crash-in-db-and-handler-tests.md:24-49`
   (`:33-37`), `:186-192`, `:242`; `fleet/go.mod:3,5` at tag `fleet/v0.2.0`.
@@ -131,7 +138,10 @@ Outside:
   0019 ~~now has two open rows of its own (R24, R29), which its Phase 5 waits on~~
   *(text-only fix pass: R24 and R29 were ruled in its pass 3, verbatim "One adapted backport
   commit (Recommended)" and "Backport 494cf94's fix (Recommended)"; it has no open row and
-  stays `proposed` until its owner accepts it, which its Phase 5 waits on)*. Phase 2's last step also waits on magictools 0040's row S11 and Phase 7 being
+  stays `proposed` until its owner accepts it, which its Phase 5 waits on)*. *Amended 2026-12-20 (record pass 6):*
+  go-mcp-lib withdrew `v0.1.1` ("Switch to v0.2.0 (Recommended)"), so the wait on its 0019 Phase 5 above is void;
+  Phase 2's entry waits on go-mcp-lib `v0.2.0` (Q0), which waits on that repository's 0024 and 0025 joint gates and
+  tag, and, before them, its 0027 npm pin move. Phase 1 is done (below). Phase 2's last step also waits on magictools 0040's row S11 and Phase 7 being
   built and installed (Q9b). Phase 3 also waits on a publish step that accepts the
   release notes up front (L8).
 * `main` is clean and level with `origin/main` except for the owner's own record
@@ -312,11 +322,16 @@ to C5, C7, H1 to H4, D4 and D5 (`make check-records`), as the MADR's table says.
 | H4 | a log holding only `go-precheck: no Go files to check.` | the H4 line read |
 | C5, C7, C1, L7 | the five classifier logs of "CI failure classification" | a wrong answer on any |
 
-## Phase 2 — go-mcp-lib ~~v0.2.x~~ v0.1.1, the newest fleet tag, and the ping test
+## Phase 2 — go-mcp-lib ~~v0.2.x~~ ~~v0.1.1~~ v0.2.x, the newest fleet tag, and the ping test
 
 *Amended 2026-12-19 (record pass 4):* every `v0.2.0` and `v0.2.x` in this phase's
 entry gate, selection and module change reads `v0.1.1` and `v0.1.N` (N of at least 1),
 as below; adopting `v0.2.0` is a later pass (MADR row Q15).
+
+*Amended 2026-12-20 (record pass 6; owner ruling "Switch to v0.2.0 (Recommended)"; MADR rows Q0, Q0a, Q0b, Q12,
+Q12b, Q15, F8, F10, F12):* the pass-4 note above is withdrawn. Every `v0.1.1` and `v0.1.N` in this phase reads
+`v0.2.0` and `v0.2.N` again, and the fleet selection takes the newest release tag with no walk by core line; each
+place carries its dated amendment below. The version move to `v0.2.x` is this phase; there is no later core pass.
 
 1. **Step 0, entry gate (Q0, Q0a, Q0b), selection and re-ground.** The proxy answers HTTP 200 for
    ~~`https://proxy.golang.org/github.com/maccavelli/go-mcp-lib/@v/v0.2.0.info`~~
@@ -325,15 +340,20 @@ as below; adopting `v0.2.0` is a later pass (MADR row Q15).
    ~~`github.com/maccavelli/go-mcp-lib@v0.2.0`~~ `github.com/maccavelli/go-mcp-lib@v0.1.1`
    (`go mod download -json` in an empty scratch module exits 0 with `Sum` and
    `GoModSum`). A non-200 answer or a lag gets one bounded 300-second wait and one more
-   request (Q0a, Q0b); a second failure, or a verification error, stops. Otherwise Phase 2 does not start. Then,
-   read-only:
+   request (Q0a, Q0b); a second failure, or a verification error, stops. Otherwise Phase 2 does not start.
+   *Amended 2026-12-20 (record pass 6, Q0):* the URL is
+   `https://proxy.golang.org/github.com/maccavelli/go-mcp-lib/@v/v0.2.0.info`, the origin ref `refs/tags/v0.2.0`, and
+   the checksum-database entry `github.com/maccavelli/go-mcp-lib@v0.2.0`. Then, read-only:
    * **Q12, Q12b.** From go-mcp-lib's `@v/list`, the highest ~~`v0.2.N`~~ `v0.1.N` (N of
      at least 1) release version not
      covered by the `retract` directives of the highest listed version's `.mod` (a
      `v0.2.x` if one is listed), with a checksum-database entry; never a `v0.2.x`, never
      a prerelease; none qualifying stops. The selection is a scratch Python script over
      the saved list and `.mod`; its two plants (MADR Q12b) run before it is used. Record
-     the list and the choice.
+     the list and the choice. *Amended 2026-12-20 (record pass 6, Q12 and Q12b re-decided):* the highest `v0.2.N`
+     release version not covered by the `retract` directives of the highest listed version's `.mod`, with a
+     checksum-database entry; never a version off the `v0.2` line (a `v0.1.x` or a `v0.3.x` is recorded and not
+     selected), never a prerelease; none qualifying stops.
    * **F8.** From `github.com/maccavelli/mcp-server-magictools/fleet/@v/list`, the highest
      release version, never a prerelease (Q12, F8 confirmed in record pass 3); ~~if its own
      `.mod` retracts it, stop.~~ *(struck 2026-12-19, text-only fix pass, owner ruling
@@ -349,13 +369,19 @@ as below; adopting `v0.2.0` is a later pass (MADR row Q15).
      `.mod` of the highest listed release version (possibly a skipped one); if they
      cover the selection, stop (F12b). The selection is a scratch Python script beside
      Q12's, over the saved list and `.mod` files; its plants (step 7) run before it is
-     used.
+     used. *Amended 2026-12-20 (record pass 6; F8 restored, F12 re-decided, F12a superseded, F12b stands):* the
+     walk by core line is withdrawn. Select the highest fleet release version in the list, never a prerelease; read
+     its `.mod` from the proxy; if its own `retract` directives (it is the highest listed release, so this is F12b's
+     `.mod`) cover it, stop. Record every version listed and the selected version's core requirement.
    * **F10, Q8.** Read both selected `.mod` files: a `go` line above `1.27.5` stops; the
      fleet version's core requirement above Q12's version, or outside ~~`v0.2.x`~~
      `v0.1.x`, stops (~~F12, open, may change this for a fleet tag built on core
      `v0.2.x`~~ *F12 ruled 2026-12-19: a tag off `v0.1.x` is skipped by the F8 step
      above, so here only a `v0.1.x` requirement above Q12's version stops*). go-mcp-lib
      `v0.1.1` declares `go 1.27.5` (its 0019 R8, ruled 2026-12-19), which does not stop.
+     *Amended 2026-12-20 (record pass 6, F10 re-decided):* the fleet version's core requirement at or below Q12's
+     version, on `v0.1.x` or `v0.2.x`, continues; above it, or off both lines, stops; no core requirement
+     continues. Core `v0.2.x` declares `go 1.27.5` (0024 V25), which does not stop.
    * **F9.** If F8's version is not `v0.2.0`: fetch both fleet zips from the proxy into
      an empty scratch directory and record, for the nine identifiers of the MADR's facts
      table, the declaration and any `Deprecated:` comment in each version.
@@ -398,8 +424,8 @@ as below; adopting `v0.2.0` is a later pass (MADR row Q15).
    `orchestrator.Middleware()` is the fleet middleware's fault (Q13, record pass 3):
    Phase 2 stops here with the harness output recorded, the fix goes to magictools'
    fleet, and Phase 2 resumes from step 0 on a fleet tag carrying it (F8's newest
-   release tag; a retracted one stops; *amended 2026-12-19: as narrowed by F12, the
-   newest on core `v0.1.x`*).
+   release tag; a retracted one stops; ~~*amended 2026-12-19: as narrowed by F12, the
+   newest on core `v0.1.x`*~~ *narrowing withdrawn 2026-12-20, record pass 6*).
 7. **Plants.** On a scratch copy:
    * pin core `v0.1.0` again: `core_module` and every `absent_params` and `null_params`
      subtest fail, and every `empty_params` subtest still passes (Q1, Q2, Q3, Q4, Q5);
@@ -422,6 +448,16 @@ as below; adopting `v0.2.0` is a later pass (MADR row Q15).
      and with `v0.3.0` on core `v0.1.1` selects `v0.3.0` (F12); a `.mod` with no core
      requirement is skipped (F12a); `v0.3.0`'s `.mod` retracting `v0.2.0` stops (F12b).
      These run at step 0, before the script is used.
+   * *Amended 2026-12-20, record pass 6 (the MADR's replaced plants; the pass-4 and pass-5 selection plants above
+     are withdrawn with `v0.1.1`):* **Q12b:** the core selection script on a saved list `v0.1.0`, `v0.1.2`,
+     `v0.2.0`, `v0.3.0` selects `v0.2.0`, and on a list `v0.2.0`, `v0.3.0` whose `v0.3.0` `.mod` retracts `v0.2.0`
+     stops. **Q0a, Q0b:** a request for `@v/v0.2.9.info` is classed "not served", and `go mod download -json
+     github.com/maccavelli/go-mcp-lib@v0.2.9` in an empty scratch module exits non-zero with no `Sum`. **F12, F10:**
+     with Q12's selection `v0.2.0`, the fleet script on `v0.2.0`, `v0.3.0` whose `v0.3.0` `.mod` requires core
+     `v0.2.0` selects `v0.3.0` and passes F10, and with `v0.3.0` on core `v0.2.1` selects `v0.3.0` and stops at F10.
+     **F12a:** a selected fleet `.mod` with no core requirement passes F10; one requiring core `v1.0.0` stops at
+     F10. **F12b:** a list `v0.2.0`, `v0.3.0` whose `v0.3.0` `.mod` retracts `v0.3.0` stops and does not fall
+     through to `v0.2.0`. These run at step 0, before either script is used.
 
    The harness prints `FAIL <row>` for any miss and goes on.
 8. **Gates, pre-add, records, commit, push, CI.** The three host gates of Phase 1 step 9
@@ -444,7 +480,7 @@ as below; adopting `v0.2.0` is a later pass (MADR row Q15).
    no server field stops the phase (Q9b); lines naming another server are recorded. Any
    other result stops the phase for the owner.
 10. **Exit criterion.** No blocker; Q0-Q9b, Q12-Q14, F3, F8-F11, G6, G7, C1, C5, C7 and
-    H1-H4 each tested or gated (*amended 2026-12-19:* and Q0a, Q0b, Q12b; F12 ruled; *record pass 5:* F12, F12a and F12b tested by the selection script's plants); every plant caught; the race repetition clean on both
+    H1-H4 each tested or gated (*amended 2026-12-19:* and Q0a, Q0b, Q12b; F12 ruled; *record pass 5:* F12, F12a and F12b tested by the selection script's plants; *record pass 6:* by the replaced plants of step 7, and Q15 met by this phase); every plant caught; the race repetition clean on both
     hosts; CI green on the pushed commit; the log count passes; execution record written.
 
 ### Phase 2 tests
@@ -548,7 +584,7 @@ group sets `MCP_ORCHESTRATOR_OWNED=true` with `t.Setenv` and asserts
 ## Completion Criteria
 
 1. Every decided row (G1-G7, F1-F5, F8-F11, C1-C7, H1-H4, W1, D1-D5, S1, Q0-Q9b,
-   Q12-Q14, L1-L5, L7, L8; *added 2026-12-19:* Q0a, Q0b, Q12b, and F12 once ruled; *record pass 5:* F12, F12a, F12b) maps to a green test or gate, with each plant seen caught.
+   Q12-Q14, L1-L5, L7, L8; *added 2026-12-19:* Q0a, Q0b, Q12b, and F12 once ruled; *record pass 5:* F12, F12a, F12b; *record pass 6:* Q15) maps to a green test or gate, with each plant seen caught.
 2. No `CHANGELOG.md` exists (L1), and the release notes were supplied at creation
    (L8), with no edit after publication.
 3. CI is green on `main`, the restart loop count passes, and release `v1.5.0` is
@@ -659,6 +695,95 @@ steps 10 (commit) and 11 (push, CI) wait for the owner.
   final tree. C1 re-checked: `gh repo view maccavelli/go-shared --json visibility` reports `PUBLIC`.
 * **Deviations.** None from a row. One gate defect of this build's own making (the MD013 line above), fixed in pass 1.
 * **Open for the owner.** Step 10's commit, step 11's push and CI watch (C2, C3, C5, C7); the classifier script is
-  ready for step 11. No install (S1).
+  ready for step 11. No install (S1). *(Done 2026-12-20; see "Phase 1, steps 10 and 11" below.)*
+
+### Phase 1, steps 10 and 11 (2026-12-20)
+
+* **Step 10.** Phase 1 was committed as `709b1a6` ("build(deps): move fleet to magictools v0.2.0 and bump go to
+  1.27.5"), on top of the two record commits `18e0310` and `2692059`, after a code review that returned PASS WITH
+  NOTES; both minor notes were fixed before the commit (the coordinator's report).
+* **Step 11.** The owner pushed the three commits (verbatim: "i pushed them"); `main` equals `origin/main` at
+  `709b1a6`. CI run 50634712524 (event `push`, head `709b1a6c856b…`, 2026-12-20) concluded `success`:
+
+  | Job | Conclusion |
+  | :--- | :--- |
+  | `validate` | success |
+  | `Build release / build` | success |
+  | `Build release / identity (mcp-server-duckduckgo, linux/amd64)` | success |
+  | `Build release / identity (mcp-server-duckduckgo, darwin/arm64)` | success |
+  | `Build release / identity (mcp-server-duckduckgo, windows/amd64)` | success |
+  | `Publish self-update release` | skipped (not a tag) |
+
+  C2: the `validate` and `build` setup steps log `Setup go version spec 1.27.5` and `go version go1.27.5
+  linux/amd64`. C4: `validate` logs `0 issues.`; G5 in CI: `No vulnerabilities found.`. C5: no line of the run's log
+  carries the L2 crash signature (a search for both signature strings, with a control string that matched). No job
+  failed, so no classification or re-run was needed (C7). C3 is met. Read with `gh run view 50634712524 --json` and
+  `--log`, read only.
+* **Phase 1 exit criterion: met** (no blocker; every row of step 12 tested or gated; every plant caught in pass 1;
+  CI green on the pushed commit). No install (S1).
+
+* **Record pass 6, 2026-12-20.** Records only: go-mcp-lib's owner ruled "Switch to v0.2.0 (Recommended)", withdrawing
+  `v0.1.1` before any tag (go-mcp-lib 0019, record pass 5). The Goal, the Prerequisites, the Grounding Reference and
+  Phase 2's entry gate, selection, plants and exit criterion are amended back to core `v0.2.x` and the newest fleet
+  release tag; Q15 is met by Phase 2. Read only on 2026-12-20: go-mcp-lib's `origin` holds `v0.1.0` and
+  `fleet/v0.1.0` only; the proxy's `@v/list` is `v0.1.0` only and `@v/v0.2.0.info` answers 404 (Q0 is not yet met);
+  go-mcp-lib `main`'s `go.mod` says `go 1.27.5` and requires the versions `v0.1.0` requires. Phase 2 is not started.
+
+### Phase 2, build pass 1 (2026-12-21)
+
+Owner's word, as quoted in the coordinator's brief: "Resume duckduckgo so we can cut the release". Base `709b1a6`
+(= `origin/main`). Records were `accepted` (MADR) and `in-progress` (PLAN) with no open row. Nothing staged or
+committed; steps 8 (commit, push, CI) and 9 (owner step, log count) wait. Gates ran on this macOS machine only, through
+`run-heavy`, per the owner's phase-gate rulings of 2026-12-20; the three-host run waits for the pre-push run.
+
+* **Step 0, entry gate and selection.** go-mcp-lib `@v/v0.2.0.info` HTTP 200, origin ref `refs/tags/v0.2.0`, hash
+  `bc047aad5ce7…`; `go mod download -json github.com/maccavelli/go-mcp-lib@v0.2.0` in an empty scratch module exits 0
+  with `Sum` `h1:nrVfdahzaDWms/RC2vsUf1zq6WjuddsXUJjWmstC6vw=` and `GoModSum`
+  `h1:PLTNJ9AvjxzkjVAFCXdC6OvpeeTj6RA6QRsmq+9TRaI=` (Q0, no wait needed). Q12: go-mcp-lib `@v/list` is `v0.1.0`,
+  `v0.2.0`; its `.mod` has no `retract`; selected `v0.2.0` (`go 1.27.5`). F8: fleet `@v/list` is `v0.2.0`; the newest
+  pushed tag on magictools' origin is `fleet/v0.2.0` (peels to `f26781a36b6c…`); its `.mod` has no `retract`, requires
+  go-mcp-lib `v0.1.0` and `go 1.27.5`. F10: core requirement `v0.1.0` is at or below `v0.2.0`; continues. F9: skipped
+  (F8's version is `v0.2.0`). The fleet selection does not change. Selection script `select.py` with its plants, all
+  caught, 0 `FAIL`: Q12b (list `v0.1.0,v0.1.2,v0.2.0,v0.3.0` selects `v0.2.0`; `v0.3.0` retracting `v0.2.0` stops);
+  Q0a (`@v/v0.2.9.info` is HTTP 404, "not served"); Q0b (`go mod download -json …@v0.2.9` exits 1, `Error: unknown
+  revision v0.2.9`, no `Sum` field); F12 and F10 (`v0.3.0` on core `v0.2.0` selects `v0.3.0` and passes; on `v0.2.1`
+  selects `v0.3.0` and stops at F10); F12a (no core requirement passes; a core requirement of `v1.0.0` stops); F12b
+  (`v0.3.0` retracting itself stops, no fall-through). Live run: core `v0.2.0`, fleet `v0.2.0`. Grounding Reference
+  re-read at `709b1a6`: no drift. Host probes as Phase 1 step 0 (this machine only).
+* **Step 2, red** (scratch clone at `709b1a6`, core `v0.1.0`, plus `server_test.go`). 8 subtests fail, the 4
+  `empty_params` pass: `error -32602 "mcp: protocol error: canonical request rejected"` on each of the `standalone` and
+  `orchestrated` × `2025-06-18` and `2025-11-25` × `absent_params` and `null_params` (8 `canonical request rejected`
+  lines); no `protocolVersion` failure, so every `initialize` reply carries the revision sent (Q2a). Red run twice:
+  once before a lint-driven refactor of the test (a helper extracted: gocognit 58 > 50 at `make lint`, a defect of
+  this build's own making), once after; same result.
+* **Step 3, module change.** `go get github.com/maccavelli/go-mcp-lib@v0.2.0
+  github.com/maccavelli/mcp-server-magictools/fleet@v0.2.0` printed one line, `upgraded github.com/maccavelli/go-mcp-lib
+  v0.1.0 => v0.2.0`; `go mod tidy` and `go mod verify` exit 0. `git diff -- go.mod` is exactly one line:
+  `github.com/maccavelli/go-mcp-lib v0.1.0` becomes `v0.2.0`. `go.sum` swaps the two go-mcp-lib lines. No module added,
+  no `go` or `toolchain` change, no `replace`, no pseudo-version. `TestModulePins/core_module`'s `wantCore` is
+  `v0.2.0`; `wantFleet` stays `v0.2.0`.
+* **Step 4 (G6).** `run-heavy -- make verify` includes `make vuln`: `No vulnerabilities found.`
+* **Step 5 (F11).** `go list` of `…/fleet/diagnostics`, `…/orchestrator`, `…/stdio` exits 0 each.
+* **Step 6, green.** `go test -count=1 -v -run 'TestLegacyPing|TestModulePins|TestNoRetired' ./internal/mcpserver
+  ./cmd/mcp-server-duckduckgo`: `ok` both, 0 `FAIL`, all 12 ping subtests pass. `run-heavy -- env GOMAXPROCS=2 go test
+  -race -count=50 -run TestLegacyPingThroughProductionServer ./internal/mcpserver`: `ok`, exit 0, 18.6 s. The Linux
+  machine's race repetition is not run in this pass (the owner's rulings put it in the pre-push host run). Q13's harness
+  was not needed: no `absent_params` or `null_params` subtest is red.
+* **Step 7, plants** (scratch copies, `plants.py`; the test binaries built once from the tree and run in each copy, except
+  where the module graph changes). Controls pass. All caught, 0 `FAIL`: core re-pinned to `v0.1.0` (real `go mod edit` and
+  `tidy`): `core_module` fails and the 8 `absent_params` and `null_params` subtests fail while the 4 `empty_params` still
+  pass (Q1 to Q5); `2025-06-18` sent in the `2025-11-25` cases: the six `2025-11-25` leaves fail with `initialize reply
+  protocolVersion = …` and no `2025-06-18` leaf fails (Q2a); fleet line lowered to `v0.1.9` in `go.mod` text:
+  `fleet_module` fails (F8); core line raised to `v0.2.1`: `core_module` fails (F10); one retired import restored:
+  `go_sources` fails (F11).
+* **Step 8, gates** (this macOS machine; no staging, commit or push): `run-heavy -- make verify` exit 0 (`go mod verify`
+  all verified, lint clean, `No vulnerabilities found.`, `check_records` ok, markdownlint `0 issues in 0 files`,
+  `disclosure: 155 files scanned, 0 finding(s)`); `run-heavy -- make pre-add-check FILES="internal/mcpserver/server_test.go
+  cmd/mcp-server-duckduckgo/pins_test.go"` exit 0 (`go-precheck: 2 file(s) clean …`). The first `make verify` exited 2 at
+  `lint` (gocognit on the new test), fixed by extracting `checkPing`; the second exited 0. The Linux and Windows host runs,
+  the go-shared visibility check (C1), the commit, the push and CI are not done in this pass.
+* **Deviations.** None from a row. Open: step 9 (Q9, Q9a, Q9b: the owner's installed magictools build, `make install`,
+  restart and the log count); Phase 2's exit criterion waits on the pre-push host runs, the Linux race repetition, CI on
+  the pushed commit and that count.
 
 *Approved 2026-12-19 (owner: "Accept both; start v0.1.1 (Recommended)"). Status stays `proposed` until Phase 1 starts.*

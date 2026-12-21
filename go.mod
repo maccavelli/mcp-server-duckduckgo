@@ -6,7 +6,7 @@ require (
 	github.com/PuerkitoBio/goquery v1.14.0
 	github.com/go-rod/stealth v0.4.9
 	github.com/google/jsonschema-go v0.4.3
-	github.com/maccavelli/go-mcp-lib v0.1.0
+	github.com/maccavelli/go-mcp-lib v0.2.0
 	github.com/maccavelli/go-selfupdate-lib v1.26.4
 	github.com/maccavelli/mcp-buntdb v1.0.1
 	github.com/maccavelli/mcp-server-magictools/fleet v0.2.0

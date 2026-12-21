@@ -17,7 +17,7 @@ const (
 	fleetModule   = "github.com/maccavelli/mcp-server-magictools/fleet"
 	wantFleet     = "v0.2.0"
 	coreModule    = "github.com/maccavelli/go-mcp-lib"
-	wantCore      = "v0.1.0"
+	wantCore      = "v0.2.0"
 	xNetModule    = "golang.org/x/net"
 	xNetFloor     = "v0.64.0"
 	ownModulePfx  = "github.com/maccavelli/"
