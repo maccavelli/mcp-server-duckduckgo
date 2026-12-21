@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: implemented
 date: 2026-12-21
 associated-madr: "0019-MADR-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md"
 ---
@@ -872,3 +872,10 @@ Nothing staged or committed.
 - Step 2 (L3, as amended 2026-12-21): `1264584` descends from the Phase 2 commit `9b99615`; `git diff --name-only 9b99615..1264584` lists only `docs/` files, `.github/workflows/ci.yml`, `cmd/mcp-server-duckduckgo/release_test.go` and `scripts/check_release_notes*.py`. Step 3 (G6): `make vuln` exit 0, "No vulnerabilities found". Step 4: C1 PUBLIC again; owner "Tag and publish v1.5.0 (Recommended)"; annotated `v1.5.0` (message `v1.5.0`, like `v1.4.0`) on `1264584`, the guard over the tag line exit 0, pushed; `git ls-remote` shows the tag peeled to `1264584`.
 - Step 5 (L5): publish run 50911380984 `success`; `gh release view v1.5.0` lists the six assets (`install.ps1`, `install.sh`, the darwin-arm64, linux-amd64 and windows-amd64.exe binaries, `SHA256SUMS`), `isDraft` false, `isPrerelease` false. Step 6 (L8): the release body checked with `scripts/check_release_notes.py`: exit 0.
 - Not done yet: Post-release step 1 (the live log count; Q9, Q9a, Q9b as amended 2026-12-21) waits for the owner to install `v1.5.0`, restart magictools and give the restart time.
+
+### Post-release step 1, the live count (2026-12-21)
+
+- The owner installed `v1.5.0` and reported the server's uptime as 13 minutes at 16:37 CST. The gateway registers the server as `duckduckgo` (log `mcp_duckduckgo_stderr.log`; the earlier `ddg-search` entry was turned off), so the count reads that log and the gateway debug log for either name. Read-only Python, by timestamp.
+- Before the switch (16:20:00 to 16:22:52 CST, build `1.4.0-14-g4d5e189`): a SPAWN every 30 s, each followed by three `ping failed` lines and a `ping-restart`/`orchestrateRestart` with `reason=ping_failures`, the red baseline's restart loop.
+- From the first `v1.5.0` SPAWN (16:23:01 CST) to 16:37:52 CST, about 15 minutes: SPAWN lines `{"1.5.0": 2}` (16:23:01 and 16:23:11, the second with no failure between), 0 `ping_failures` lines for the server, 0 `canonical request rejected` lines of any server. Pass per Q9a as amended. Scripts and output: the coordinator's scratch `ddg-v150-prepush/live_count.py`, `timeline.py`, `live_count.out`.
+- 0019 is complete: every Completion Criterion is met, the PLAN's status moves to `implemented`.
