@@ -864,3 +864,11 @@ Nothing staged or committed.
 * **Deviations.** The one above (step 9 moved); no other. Open: Phase 3 steps 2 to 5 and the post-release count.
 
 *Approved 2026-12-19 (owner: "Accept both; start v0.1.1 (Recommended)"). Status stays `proposed` until Phase 1 starts.*
+
+### Phase 3, release (2026-12-21)
+
+- Pre-push run (owner rulings "Commit on one host; three hosts at push", fleet `rulings.md`): `make verify` exit 0 on this macOS machine and on the Linux machine; the native Windows laptop's `make pre-add-check` on `cmd/mcp-server-duckduckgo/release_test.go` exit 0 with the H4 read passing (one file clean); `scripts/check_release_notes_test.py` 7 cases, 0 failed, on Linux and Windows; no L2 crash signature in any log; the Linux race repetition of `TestLegacyPingThroughProductionServer` (`GOMAXPROCS=2 -race -count=50`) `ok` in 40.9 s, no DATA RACE; C1 `{"visibility":"PUBLIC"}`; the disclosure guard over `709b1a6..1264584` exit 0.
+- Owner "Push main (Recommended)": `main` pushed `709b1a6..1264584`; CI run 50908619712 `success` on `1264584`.
+- Step 2 (L3, as amended 2026-12-21): `1264584` descends from the Phase 2 commit `9b99615`; `git diff --name-only 9b99615..1264584` lists only `docs/` files, `.github/workflows/ci.yml`, `cmd/mcp-server-duckduckgo/release_test.go` and `scripts/check_release_notes*.py`. Step 3 (G6): `make vuln` exit 0, "No vulnerabilities found". Step 4: C1 PUBLIC again; owner "Tag and publish v1.5.0 (Recommended)"; annotated `v1.5.0` (message `v1.5.0`, like `v1.4.0`) on `1264584`, the guard over the tag line exit 0, pushed; `git ls-remote` shows the tag peeled to `1264584`.
+- Step 5 (L5): publish run 50911380984 `success`; `gh release view v1.5.0` lists the six assets (`install.ps1`, `install.sh`, the darwin-arm64, linux-amd64 and windows-amd64.exe binaries, `SHA256SUMS`), `isDraft` false, `isPrerelease` false. Step 6 (L8): the release body checked with `scripts/check_release_notes.py`: exit 0.
+- Not done yet: Post-release step 1 (the live log count; Q9, Q9a, Q9b as amended 2026-12-21) waits for the owner to install `v1.5.0`, restart magictools and give the restart time.
