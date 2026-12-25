@@ -41,6 +41,8 @@ Records for this repository. The numbering sequence is repository-wide.
 | [0019](decisions/0019-MADR-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md) | MADR | Move the fleet import to magictools fleet v0.2.0 on Go 1.27.5, then adopt go-mcp-lib v0.2.0 to stop the ping restart loop (accepted 2026-12-19; re-amended 2026-12-20 for v0.2.x after go-mcp-lib withdrew v0.1.1) |
 | [0019](decisions/0019-PLAN-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md) | PLAN | Implement the fleet move on Go 1.27.5, then go-mcp-lib v0.2.0 and the release (implemented 2026-12-21: `v1.5.0` released on go-mcp-lib `v0.2.0`; the post-release live count passed; ~~in progress: Phase 1 done, CI green; Phase 2 built; Phase 3 built, tag and push waiting~~) |
 | [0020](decisions/0020-MADR-replace-google-news-with-bing-news-rss-and-generate-every-tool-schema.md) | MADR | Replace Google with a Bing News RSS fallback for news (GDELT rejected), and generate every tool's schema from schema files (accepted 2026-12-22) |
+| [0021](decisions/0021-MADR-raise-go-mcp-lib-to-v0-2-1-and-fleet-to-v0-3-0.md) | MADR | Raise go-mcp-lib to v0.2.1 and the magictools fleet module to v0.3.0 (accepted 2026-12-24) |
+| [0021](decisions/0021-PLAN-raise-go-mcp-lib-to-v0-2-1-and-fleet-to-v0-3-0.md) | PLAN | Implement the go-mcp-lib v0.2.1 and fleet v0.3.0 pin raise (in progress) |
 
 ## I want to…
 

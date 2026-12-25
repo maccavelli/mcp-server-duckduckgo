@@ -11,13 +11,14 @@ import (
 )
 
 // Pins of docs/decisions/0019-MADR-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md
-// (rows G1 to G4, G7, F1 to F3, F5, D1 to D3, W1).
+// (rows G1 to G4, G7, F1 to F3, F5, D1 to D3, W1); wantFleet and wantCore are
+// raised by docs/decisions/0021-MADR-raise-go-mcp-lib-to-v0-2-1-and-fleet-to-v0-3-0.md.
 const (
 	wantGoVersion = "1.27.5"
 	fleetModule   = "github.com/maccavelli/mcp-server-magictools/fleet"
-	wantFleet     = "v0.2.0"
+	wantFleet     = "v0.3.0"
 	coreModule    = "github.com/maccavelli/go-mcp-lib"
-	wantCore      = "v0.2.0"
+	wantCore      = "v0.2.1"
 	xNetModule    = "golang.org/x/net"
 	xNetFloor     = "v0.64.0"
 	ownModulePfx  = "github.com/maccavelli/"
