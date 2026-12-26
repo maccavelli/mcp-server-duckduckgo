@@ -45,6 +45,7 @@ Records for this repository. The numbering sequence is repository-wide.
 | [0021](decisions/0021-PLAN-raise-go-mcp-lib-to-v0-2-1-and-fleet-to-v0-3-0.md) | PLAN | Implement the go-mcp-lib v0.2.1 and fleet v0.3.0 pin raise (in progress) |
 | [0022](decisions/0022-MADR-make-lint-and-the-lock-test-work-on-windows.md) | MADR | Make the Makefile lint call and the lock path test work on Windows (accepted 2026-12-26) |
 | [0022](decisions/0022-PLAN-make-lint-and-the-lock-test-work-on-windows.md) | PLAN | Implement the Windows lint path and lock test fixes (in progress) |
+| [0023](reports/0023-REPORT-self-contained-provider-engine.md) | REPORT | Self-contained provider engine: drop the browser, honest access, rate limits as data, and providers that allow automated access (findings only) |
 
 ## I want to…
 
