@@ -10,8 +10,14 @@ VERSION?=$(GIT_VERSION)
 # release counts only when VERSION is a release tag.
 BUILD_KIND?=local
 # Prefer the user's Go toolchain install (go install ...), then PATH.
-GOPATH_BIN     := $(shell go env GOPATH)/bin
-GOLANGCI_LINT  ?= $(GOPATH_BIN)/golangci-lint
+# On Windows, go env GOPATH has backslashes (bash eats them) and the binary is
+# golangci-lint.exe, so convert to slashes and add the suffix (MADR 0022).
+GOPATH_BIN     := $(subst \,/,$(shell go env GOPATH))/bin
+EXE_SUFFIX     :=
+ifeq ($(OS),Windows_NT)
+  EXE_SUFFIX := .exe
+endif
+GOLANGCI_LINT  ?= $(GOPATH_BIN)/golangci-lint$(EXE_SUFFIX)
 GO_SHARED      ?= ../go-shared
 FLEET_LINT_CFG := .golangci.yml
 

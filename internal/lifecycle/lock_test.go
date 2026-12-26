@@ -1,6 +1,7 @@
 package lifecycle
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 )
@@ -33,8 +34,15 @@ func TestTryLock(t *testing.T) {
 }
 
 func TestTryLock_InvalidPath(t *testing.T) {
-	err := TryLock("/dev/null/invalid.lock")
+	// A path whose parent is a regular file cannot be opened on any OS
+	// (ENOTDIR on Unix, a path error on Windows). MADR 0022.
+	parent := filepath.Join(t.TempDir(), "regular-file")
+	if err := os.WriteFile(parent, []byte("x"), 0o600); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+	err := TryLock(filepath.Join(parent, "invalid.lock"))
 	if err == nil {
+		defer Unlock()
 		t.Error("expected error for invalid path, got nil")
 	}
 }
