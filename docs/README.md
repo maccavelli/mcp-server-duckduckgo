@@ -45,7 +45,13 @@ Records for this repository. The numbering sequence is repository-wide.
 | [0021](decisions/0021-PLAN-raise-go-mcp-lib-to-v0-2-1-and-fleet-to-v0-3-0.md) | PLAN | Implement the go-mcp-lib v0.2.1 and fleet v0.3.0 pin raise (in progress) |
 | [0022](decisions/0022-MADR-make-lint-and-the-lock-test-work-on-windows.md) | MADR | Make the Makefile lint call and the lock path test work on Windows (accepted 2026-12-26) |
 | [0022](decisions/0022-PLAN-make-lint-and-the-lock-test-work-on-windows.md) | PLAN | Implement the Windows lint path and lock test fixes (in progress) |
+| [0026](decisions/0026-MADR-challenge-engine-l1-scope-and-browser-removal.md) | MADR | Remove the browser fallback and bound the challenge engine to pure-Go L1 (proposed) |
+| [0026](decisions/0026-PLAN-challenge-engine-l1-scope-and-browser-removal.md) | PLAN | Remove the browser fallback and bound the challenge engine to pure-Go L1 (proposed; awaits MADR acceptance and owner approval) |
+| [0027](decisions/0027-MADR-ground-up-adaptive-challenge-avoidance-engine.md) | MADR | Replace the scraping engine with a schema-driven adaptive challenge-avoidance engine (proposed) |
+| [0027](decisions/0027-PLAN-ground-up-adaptive-challenge-avoidance-engine.md) | PLAN | Implement the ground-up adaptive challenge-avoidance engine (proposed; depends on 0026) |
 | [0023](reports/0023-REPORT-self-contained-provider-engine.md) | REPORT | Self-contained provider engine: drop the browser, honest access, rate limits as data, and providers that allow automated access (findings only) |
+| [0024](reports/0024-REPORT-engagement-engine.md) | REPORT | Engagement engine: schema-driven, standards-aligned provider engine — goldens, limits as data, honest challenge detection (findings only) |
+| [0025](reports/0025-REPORT-site-challenge-captcha-engine.md) | REPORT | Site challenge/CAPTCHA engine: O1–O8 rulings, L1 native design, official provider docs, Go projects, BuntDB catalog, status intelligence, R1–R11 assessment (findings only) |
 
 ## I want to…
 
@@ -63,6 +69,8 @@ Records for this repository. The numbering sequence is repository-wide.
 | know why an earlier record pinned the module to Go 1.27.4 | [0002-MADR](decisions/0002-MADR-pin-go-1.27.4.md) |
 | know which dependency pins were updated | [0003-MADR](decisions/0003-MADR-update-dependency-pins.md) |
 | know why playwright-go uses the mxschmitt module | [0004-MADR](decisions/0004-MADR-move-playwright-to-maintained-module.md) |
+| know why the browser fallback was removed and where the engine boundary sits | [0026-MADR](decisions/0026-MADR-challenge-engine-l1-scope-and-browser-removal.md) |
+| know how the ground-up schema-driven challenge-avoidance engine is designed | [0027-MADR](decisions/0027-MADR-ground-up-adaptive-challenge-avoidance-engine.md) |
 | know why CI installs golangci-lint v2.15.0 | [0005-MADR](decisions/0005-MADR-pin-golangci-lint-v2.15.0.md) |
 | know why the agent workspace is in this repository | [0006-MADR](decisions/0006-MADR-scaffold-agent-workspace.md) |
 | know which record sets the current Go floor and why the earlier 1.26.11 floor changed | [0019-MADR](decisions/0019-MADR-move-fleet-to-magictools-and-adopt-go-mcp-lib-v0-2-0.md), with [0015-MADR](decisions/0015-MADR-make-format-authoritative-with-one-shared-result-shape.md) and [0007-MADR](decisions/0007-MADR-move-toolchain-to-go-1-27-4-and-floor-to-1-26-11.md) as history |
